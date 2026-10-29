@@ -1,0 +1,7 @@
+.venv/
+data/
+body_models/
+outputs/
+__pycache__/
+.ipynb_checkpoints/
+.mplconfig/

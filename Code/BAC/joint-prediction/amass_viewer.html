@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMASS full recording</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#203044;font:14px system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:20px}h1{font-size:21px;margin:0 0 6px;overflow-wrap:anywhere}
+p{margin:6px 0 14px;color:#546477}canvas{display:block;width:100%;height:460px;background:#e7edf3;border-radius:12px;touch-action:none}
+.controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:14px 0}button,select{font:inherit;padding:7px 14px;border:1px solid #becbd6;border-radius:6px;background:white;color:#203044;cursor:pointer}
+input[type=range]{width:100%;accent-color:#267bb3}.track{position:relative;height:12px;background:#ccd6df;border-radius:4px;margin:12px 0 2px;overflow:hidden}
+.band{position:absolute;height:100%}.observed{background:#267bb3}.future{background:#e59236}.cursor{position:absolute;top:0;bottom:0;width:2px;background:#172537}
+.legend{font-size:12px;color:#546477;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+output{font-variant-numeric:tabular-nums}#status{min-height:20px}small{color:#546477}
+.scene{position:relative}.scene #labels{position:absolute;inset:0;pointer-events:none;background:transparent}
+.controls input[type=range]{width:110px}.inspector{padding:10px;background:#fff;border-radius:8px}.key{color:#8e3900}
+</style></head><body><main>
+<h1 id="title"></h1><p>Complete recording · shaded SMPL+H body · rendered motion, without original camera footage</p>
+<div class="scene"><canvas id="view" aria-label="Interactive 3D body and aligned joints; drag to rotate and scroll to zoom"></canvas><canvas id="labels" aria-hidden="true"></canvas></div>
+<div class="controls"><button id="play">Play</button><button id="restart">Restart</button>
+<output id="time"></output><label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<label><input type="checkbox" id="follow"> Follow body</label><label><input type="checkbox" id="loop" checked> Loop</label><button id="reset">Reset camera</button></div>
+<div class="controls" id="overlayControls">
+<label><input type="checkbox" id="showJoints" checked> Joint overlay</label>
+<label>Layout <select id="layout"><option value="common">14 training landmarks</option><option value="smpl">22 SMPL body joints</option></select></label>
+<label><input type="checkbox" id="xray" checked> See joints through body</label>
+<label><input type="checkbox" id="showLabels"> Names</label>
+<label>Body opacity <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.35"></label>
+</div>
+<div class="inspector" id="inspector"><label>Inspect joint <select id="joint"></select></label> <output id="coordinates"></output><p class="key">Blue: left · orange: right · gold: torso centers · white: selected joint</p></div>
+<p>Mesh and joints share the same original source frame, shape, rotation, translation, and axes. Joint centers lie inside the body; pelvis and shoulder midpoints in the 14-landmark layout are derived points. These are model-derived joints, rather than independently measured ground truth.</p>
+<div class="track"><span id="observed" class="band observed"></span><span id="future" class="band future"></span><span id="cursor" class="cursor"></span></div>
+<input id="scrub" type="range" min="0" step="0.001" value="0" aria-label="Recording time in seconds">
+<div class="legend"><span id="start"></span><span id="window"></span><span id="end"></span></div>
+<p id="status" role="status"></p><small>Drag to orbit · scroll to zoom · scrub to any point. The floor and path preserve room translation. Preview frames are sampled across the entire recording; training uses its separate 30 Hz pipeline. DMPL soft-tissue deformation is disabled.</small>
+</main><script>
+'use strict';
+const data=__MOTION_DATA__;
+const $=id=>document.getElementById(id), canvas=$('view');
+$('title').textContent=data.title;
+const duration=data.times.at(-1), beginning=data.times[0];
+$('scrub').min=beginning;$('scrub').max=duration;
+$('start').textContent=beginning.toFixed(2)+' s';$('end').textContent=duration.toFixed(2)+' s';
+const fmt=r=>r.map(x=>x.toFixed(2)).join('–')+' s';
+$('window').textContent='First training example: blue observed '+fmt(data.observed)+' · orange future '+fmt(data.future);
+for(const name of ['observed','future']){const range=data[name],a=Math.max(beginning,range[0]),b=Math.min(duration,range[1]);$(''+name).style.left=100*(a-beginning)/(duration-beginning)+'%';$(name).style.width=100*Math.max(0,b-a)/(duration-beginning)+'%';}
+const gl=canvas.getContext('webgl',{antialias:true});
+if(!gl){$('status').textContent='WebGL is unavailable. Open this HTML file in a browser with hardware graphics enabled.';throw Error('WebGL unavailable');}
+if(!gl.getExtension('OES_standard_derivatives')){ $('status').textContent='This browser lacks the WebGL shading extension.';throw Error('Missing shading extension'); }
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+const program=gl.createProgram();
+gl.attachShader(program,shader(gl.VERTEX_SHADER,'attribute vec3 position; uniform mat4 camera; uniform float pointSize; varying vec3 world; void main(){world=position;gl_Position=camera*vec4(position,1.0);gl_PointSize=pointSize;}'));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,'#extension GL_OES_standard_derivatives : enable\nprecision highp float; varying vec3 world; uniform vec3 color; uniform float solid; uniform float alpha; uniform float roundPoint; void main(){if(roundPoint>0.5 && length(gl_PointCoord-vec2(0.5))>0.5)discard;float light=1.0;if(solid<0.5){vec3 n=normalize(cross(dFdx(world),dFdy(world)));light=0.38+0.62*abs(dot(n,normalize(vec3(0.4,-0.6,0.9))));}gl_FragColor=vec4(color*light,alpha);}'));
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+const pos=gl.getAttribLocation(program,'position'), camera=gl.getUniformLocation(program,'camera'),color=gl.getUniformLocation(program,'color'),solid=gl.getUniformLocation(program,'solid');
+const alpha=gl.getUniformLocation(program,'alpha'),roundPoint=gl.getUniformLocation(program,'roundPoint'),pointSize=gl.getUniformLocation(program,'pointSize');
+const jointBuffer=gl.createBuffer(),boneBuffer=gl.createBuffer(),labelCanvas=$('labels'),labelContext=labelCanvas.getContext('2d');
+let cameraMatrix;
+const hasJoints=Object.keys(data.layouts).length>0;
+if(!hasJoints){$('overlayControls').hidden=true;$('inspector').hidden=true;}
+function populateJoints(){if(!hasJoints)return;$('joint').replaceChildren();data.layouts[$('layout').value].names.forEach((name,i)=>{const o=document.createElement('option');o.value=i;o.textContent=i+': '+name;$('joint').appendChild(o);});}
+populateJoints();
+function unpack(s){const raw=atob(s),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Uint16Array(bytes.buffer);}
+const packed=unpack(data.vertices),faces=unpack(data.faces);delete data.vertices;delete data.faces;
+const body=gl.createBuffer(),indices=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces,gl.STATIC_DRAW);
+const frame=new Float32Array(data.vertexCount*3);
+function buffer(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return b;}
+const center=data.lo.map((v,i)=>v+data.span[i]/2), extent=Math.max(...data.span),ground=data.lo[2]-0.015;
+const floor=[],step=Math.max(0.25,Math.ceil(extent/12*4)/4),r=Math.max(2,extent),xmin=center[0]-r,xmax=center[0]+r,ymin=center[1]-r,ymax=center[1]+r;
+for(let x=Math.floor(xmin/step)*step;x<=xmax;x+=step)floor.push(x,ymin,ground,x,ymax,ground);
+for(let y=Math.floor(ymin/step)*step;y<=ymax;y+=step)floor.push(xmin,y,ground,xmax,y,ground);
+const floorBuffer=buffer(floor),path=data.roots.flatMap(p=>[p[0],p[1],ground+0.006]),pathBuffer=buffer(path);
+const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>a.map(x=>x/Math.hypot(...a));
+function multiply(a,b){const c=new Float32Array(16);for(let j=0;j<4;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++)c[j*4+i]+=a[k*4+i]*b[j*4+k];return c;}
+let theta=-1.1,phi=0.24,distance=extent*1.9,index=-1,playing=false,current=beginning,last=0;
+function updateCamera(){const target=$('follow').checked?[data.roots[Math.max(0,index)][0],data.roots[Math.max(0,index)][1],center[2]]:center;
+const eye=[target[0]+distance*Math.cos(phi)*Math.cos(theta),target[1]+distance*Math.cos(phi)*Math.sin(theta),target[2]+distance*Math.sin(phi)];
+const z=unit(sub(eye,target)),x=unit(cross([0,0,1],z)),y=cross(z,x),view=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];
+const near=0.01,far=Math.max(100,distance+extent*10),f=1/Math.tan(Math.PI/8),aspect=canvas.width/canvas.height,projection=[f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0];cameraMatrix=multiply(projection,view);gl.uniformMatrix4fv(camera,false,cameraMatrix);}
+function bind(b){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pos);}
+function jointColor(name){return name.includes('left')?[0.02,0.25,0.9]:name.includes('right')?[0.95,0.24,0.02]:[0.8,0.57,0.0];}
+function drawOverlay(pixel){
+labelCanvas.width=canvas.width;labelCanvas.height=canvas.height;
+if(!hasJoints)return;
+const layout=data.layouts[$('layout').value],points=layout.positions[index],selected=Number($('joint').value),xyz=points[selected];
+$('coordinates').textContent='X '+xyz[0].toFixed(4)+' · Y '+xyz[1].toFixed(4)+' · Z '+xyz[2].toFixed(4)+' m (display axes), source t='+data.times[index].toFixed(3)+' s';
+if(!$('showJoints').checked)return;
+if($('xray').checked)gl.disable(gl.DEPTH_TEST);
+gl.uniform1f(solid,1);gl.uniform1f(alpha,1);gl.uniform1f(roundPoint,0);
+gl.bindBuffer(gl.ARRAY_BUFFER,boneBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(layout.edges.flatMap(([u,v])=>[...points[u],...points[v]])),gl.DYNAMIC_DRAW);bind(boneBuffer);
+layout.edges.forEach(([u,v],i)=>{gl.uniform3fv(color,jointColor(layout.names[v]));gl.drawArrays(gl.LINES,2*i,2);});
+gl.bindBuffer(gl.ARRAY_BUFFER,jointBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points.flat()),gl.DYNAMIC_DRAW);bind(jointBuffer);
+gl.uniform1f(roundPoint,1);gl.uniform1f(pointSize,9*pixel);
+points.forEach((p,i)=>{gl.uniform3fv(color,jointColor(layout.names[i]));gl.drawArrays(gl.POINTS,i,1);});
+gl.uniform1f(pointSize,13*pixel);gl.uniform3f(color,1,1,1);gl.drawArrays(gl.POINTS,selected,1);
+gl.uniform1f(roundPoint,0);gl.enable(gl.DEPTH_TEST);
+if($('showLabels').checked){labelContext.font=12*pixel+'px system-ui';labelContext.lineWidth=3*pixel;labelContext.strokeStyle='white';labelContext.fillStyle='#172537';points.forEach((p,i)=>{const q=[...p,1],v=[0,0,0,0];for(let r=0;r<4;r++)for(let c=0;c<4;c++)v[r]+=cameraMatrix[c*4+r]*q[c];if(v[3]<=0)return;const x=(v[0]/v[3]+1)*canvas.width/2+7*pixel,y=(1-v[1]/v[3])*canvas.height/2;const text=i+': '+layout.names[i];labelContext.strokeText(text,x,y);labelContext.fillText(text,x,y);});}
+}
+function render(){const pixel=Math.min(window.devicePixelRatio||1,2),w=Math.round(canvas.clientWidth*pixel),h=Math.round(canvas.clientHeight*pixel);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+let next=0;while(next+1<data.count&&data.times[next+1]<=current)next++;
+if(next!==index){index=next;const offset=index*frame.length;for(let i=0;i<frame.length;i++)frame[i]=data.lo[i%3]+packed[offset+i]/65535*data.span[i%3];gl.bindBuffer(gl.ARRAY_BUFFER,body);gl.bufferData(gl.ARRAY_BUFFER,frame,gl.DYNAMIC_DRAW);}
+gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0.906,0.929,0.953,1);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);updateCamera();
+gl.uniform1f(alpha,1);gl.uniform1f(roundPoint,0);gl.uniform1f(pointSize,1);gl.uniform1f(solid,1);gl.uniform3f(color,0.70,0.75,0.80);bind(floorBuffer);gl.drawArrays(gl.LINES,0,floor.length/3);
+gl.uniform3f(color,0.85,0.48,0.19);bind(pathBuffer);gl.drawArrays(gl.LINE_STRIP,0,path.length/3);
+const opacity=Number($('opacity').value);if(opacity>0){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(opacity>=1);gl.uniform1f(alpha,opacity);gl.uniform1f(solid,0);gl.uniform3f(color,0.31,0.60,0.77);bind(body);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);gl.drawElements(gl.TRIANGLES,faces.length,gl.UNSIGNED_SHORT,0);gl.depthMask(true);gl.disable(gl.BLEND);}
+// Write an invisible surface depth pass so surface occlusion also works for translucent bodies.
+if(opacity>0&&!$('xray').checked){gl.colorMask(false,false,false,false);bind(body);gl.drawElements(gl.TRIANGLES,faces.length,gl.UNSIGNED_SHORT,0);gl.colorMask(true,true,true,true);}
+drawOverlay(pixel);
+$('time').textContent=current.toFixed(2)+' / '+duration.toFixed(2)+' s';$('scrub').value=current;$('cursor').style.left=100*(current-beginning)/(duration-beginning)+'%';
+$('status').textContent='Source frame preview '+(index+1)+' / '+data.count+' · '+($('follow').checked?'camera follows body':'fixed camera, world motion')+' · Z up';}
+function setPlaying(value){playing=value;$('play').textContent=value?'Pause':'Play';}
+$('play').onclick=()=>{if(current>=duration)current=beginning;setPlaying(!playing);render();};
+$('restart').onclick=()=>{current=beginning;render();};$('scrub').oninput=()=>{current=Number($('scrub').value);setPlaying(false);render();};
+$('reset').onclick=()=>{theta=-1.1;phi=0.24;distance=extent*1.9;render();};$('follow').onchange=render;
+$('layout').onchange=()=>{populateJoints();render();};for(const id of ['showJoints','xray','showLabels','joint'])$(id).onchange=render;$('opacity').oninput=render;
+let pointer=null;canvas.onpointerdown=e=>{pointer=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);};canvas.onpointerup=canvas.onpointercancel=()=>pointer=null;
+canvas.onpointermove=e=>{if(!pointer)return;theta-=(e.clientX-pointer[0])*0.008;phi=Math.max(-1.35,Math.min(1.35,phi+(e.clientY-pointer[1])*0.008));pointer=[e.clientX,e.clientY];render();};
+canvas.addEventListener('wheel',e=>{e.preventDefault();distance=Math.max(0.4,Math.min(extent*20,distance*Math.exp(e.deltaY*0.001)));render();},{passive:false});
+function tick(now){if(playing&&last){current+=(now-last)/1000*Number($('speed').value);if(current>=duration){if($('loop').checked)current=beginning+(current-beginning)%(duration-beginning);else{current=duration;setPlaying(false);}}render();}last=now;requestAnimationFrame(tick);}
+document.addEventListener('visibilitychange',()=>last=0);window.addEventListener('resize',render);render();requestAnimationFrame(tick);
+</script></body></html>
