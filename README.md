@@ -2,7 +2,7 @@
 
 Open [amass_exploration.ipynb](amass_exploration.ipynb). It explains the data, shows a 14-node skeleton and animation, builds past/future windows, compares baseline forecasts, and includes a small optional PyTorch ST-GNN interface.
 
-For CMU dataset statistics and recorded-motion plots, open [CMU visualization](cmu_visualization/CMU_Visualization.ipynb) by Angelina Huang. The executed notebook covers 2,082 recordings across 102 subject folders. See its [setup instructions](cmu_visualization/README.md) for local data paths and the separate CMU skeleton-workflow adaptation, which still requires body-model assets.
+For CMU dataset statistics and recorded-motion plots, open [CMU visualization](cmu_visualization/CMU_Visualization.ipynb) by Angelina Huang. The executed notebook covers 2,082 recordings across 102 subject folders. See its [setup instructions](cmu_visualization/README.md) for local data paths and the executed CMU skeleton/body-mesh workflow; compatible local body-model assets are required to rerun it.
 
 The **Watch the complete recording as a body** cell adds a shaded SMPL+H surface player covering the entire original recording. It includes scrubbing, playback speed, camera orbit/zoom, a pelvis path, a follow-body camera, and timeline bands locating the first training window. Preview sampling is separate from training preprocessing. The generated `outputs/amass_full_recording.html` is a standalone offline viewer; the notebook embeds the same viewer. A six-frame body overview is also saved to `outputs/amass_body_overview.png` and displayed in the notebook, including when scripts are blocked. Change `SEQUENCE_PATH` and rerun to inspect another recording. This is rendered motion rather than original camera footage.
 
