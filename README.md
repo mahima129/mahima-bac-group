@@ -2,6 +2,8 @@
 
 Open [amass_exploration.ipynb](amass_exploration.ipynb). It explains the data, shows a 14-node skeleton and animation, builds past/future windows, compares baseline forecasts, and includes a small optional PyTorch ST-GNN interface.
 
+For HDM05 dataset plots and tutorial-style body rendering, see [HDM05 visualization](hdm05_visualization/README.md) by Valaya Choudhary.
+
 The **Watch the complete recording as a body** cell adds a shaded SMPL+H surface player covering the entire original recording. It includes scrubbing, playback speed, camera orbit/zoom, a pelvis path, a follow-body camera, and timeline bands locating the first training window. Preview sampling is separate from training preprocessing. The generated `outputs/amass_full_recording.html` is a standalone offline viewer; the notebook embeds the same viewer. A six-frame body overview is also saved to `outputs/amass_body_overview.png` and displayed in the notebook, including when scripts are blocked. Change `SEQUENCE_PATH` and rerun to inspect another recording. This is rendered motion rather than original camera footage.
 
 The player overlays either the 14 training landmarks or 22 SMPL body joints, sampled at the exact same source frames as the mesh. It includes body opacity, joint names, a see-through overlay toggle, and an inspector showing the selected joint's coordinates in display axes and the source timestamp. Both surfaces and joints preserve world translation and the same axis mapping. Overlay joints are unfiltered and not hip-centered; the static overview centers both together. Anatomical joint centers sit inside the surface, and the training layout includes derived pelvis/shoulder midpoints. These are model-derived locations, not independent measurements of anatomical accuracy.
