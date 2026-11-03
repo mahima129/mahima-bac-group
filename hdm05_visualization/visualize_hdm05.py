@@ -17,7 +17,7 @@ BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent))
 from amass_tools import SMPL22  # noqa: E402
 
-# MPI_HDM05 is the collection name in the legacy SMPL+H release and in SPLITS.
+# MPI_HDM05 is the collection name in the AMASS SMPL+H release.
 DEFAULT_DATA = Path(os.environ.get('HDM05_DATA_DIR', str(BASE.parent / 'data' / 'amass' / 'MPI_HDM05'))).expanduser()
 COLOR = '#2563eb'
 # Expected names look like HDM_mm_01-01_01_120_poses.npz: subject, scene, take, capture rate.
