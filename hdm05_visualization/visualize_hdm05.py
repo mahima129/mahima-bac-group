@@ -1,4 +1,4 @@
-"""Local AMASS-HDM05 exploratory plots; no body-model files are required."""
+"""AMASS-HDM05 plots: source recording inventory plus standardized 14-landmark, 30 Hz motion."""
 from pathlib import Path
 import argparse
 import os
@@ -11,11 +11,11 @@ from collections import Counter
 
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.spatial.transform import Rotation
 
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE.parent))
-from amass_tools import SMPL22  # noqa: E402
+from amass_tools import NAMES  # noqa: E402
+from standardize_hdm05 import COLLECTION, DEFAULT_OUTPUT  # noqa: E402
 
 # MPI_HDM05 is the collection name in the AMASS SMPL+H release.
 DEFAULT_DATA = Path(os.environ.get('HDM05_DATA_DIR', str(BASE.parent / 'data' / 'amass' / 'MPI_HDM05'))).expanduser()
@@ -87,7 +87,7 @@ def summarize(rows, errors):
         frame_rate_counts=dict(sorted(Counter(r['fps'] for r in rows).items())),
         gender_counts=dict(sorted(Counter(r['gender'] for r in rows).items())),
         failed_files=len(errors),
-        validation_scope='All pose headers, frame rates and root translations; full poses only for selected clip.')
+        validation_scope='All pose headers, frame rates and root translations.')
 
 
 def plot_overview(rows):
@@ -116,27 +116,20 @@ def plot_overview(rows):
     return fig
 
 
-def load_clip(path):
+def load_standardized(path):
+    """Read one standardize_hdm05.py output file; no body model is needed."""
     with np.load(path, allow_pickle=False) as data:
-        poses = data['poses']
-        trans = data['trans']
-        fps = float(data['mocap_framerate'])
-    if poses.ndim != 2 or poses.shape[1] != 156 or poses.shape[0] < 2:
-        raise ValueError('Expected at least two frames and 156 pose parameters')
-    if trans.shape != (len(poses), 3) or not np.isfinite(poses).all() or not np.isfinite(trans).all():
-        raise ValueError('Invalid translations or nonfinite motion values')
-    if not np.isfinite(fps) or fps <= 0:
-        raise ValueError('Frame rate must be positive and finite')
-    return poses, trans, fps
+        return dict(joints=data['joints'], roots=data['roots'][:, 0], time=data['timestamps_s'],
+                    metadata=json.loads(data['metadata_json'].item()))
 
 
 def plot_clip(path):
-    poses, trans, fps = load_clip(path)
-    time = np.arange(len(trans)) / fps
+    clip = load_standardized(path)
+    joints, roots, time, fps = clip['joints'], clip['roots'], clip['time'], clip['metadata']['fps']
     fig = plt.figure(figsize=(13, 9), constrained_layout=True)
     axes = [fig.add_subplot(2, 2, 1, projection='3d')]
     axes += [fig.add_subplot(2, 2, i) for i in (2, 3, 4)]
-    relative = trans - trans[0]
+    relative = roots - roots[0]
     ax = axes[0]
     ax.plot(*relative.T, color=COLOR, lw=1.5)
     ax.scatter(*relative[0], color='#16a34a', s=35, label='Start')
@@ -147,30 +140,29 @@ def plot_clip(path):
     for setter, c in zip((ax.set_xlim, ax.set_ylim, ax.set_zlim), centers):
         setter(c - span * .55, c + span * .55)
     ax.set_box_aspect((1, 1, 1))
-    ax.set(xlabel='Source X (m)', ylabel='Source Y (m)', zlabel='Source Z (m)', title='3D root path · relative to first frame')
+    ax.set(xlabel='Source X (m)', ylabel='Source Y (m)', zlabel='Source Z (m)', title='3D hip midpoint path · relative to first frame')
     ax.legend(fontsize=8)
     for i, label in enumerate(('X', 'Y', 'Z')):
         axes[1].plot(time, relative[:, i], label=label, lw=1)
-    axes[1].set(xlabel='Time (s)', ylabel='Translation (m)', title='Root translation')
+    axes[1].set(xlabel='Time (s)', ylabel='Translation (m)', title='Hip midpoint translation')
     axes[1].legend()
-    speed = np.linalg.norm(np.diff(trans, axis=0), axis=1) * fps
-    axes[2].plot((time[1:] + time[:-1]) / 2, speed, color='#0d9488', lw=1)
-    axes[2].set(xlabel='Time (s)', ylabel='Root speed (m/s)', title='Native-rate root translation speed')
-    # 156 = global orientation (3) + body (63) + hands (90); body rows are SMPL joints 1-21.
-    # Rotation magnitudes are principal angles, not XYZ positions or Euler angles.
-    body = poses[:, 3:66].reshape(-1, 3)
-    angles = np.rad2deg(Rotation.from_rotvec(body).magnitude()).reshape(-1, 21)
-    im = axes[3].imshow(angles.T, aspect='auto', origin='lower', cmap='magma', vmin=0, vmax=180,
-                        extent=(-.5/fps, time[-1]+.5/fps, -.5, 20.5))
-    axes[3].set_yticks(range(21))
-    axes[3].set_yticklabels(SMPL22[1:], fontsize=7)
-    axes[3].set(xlabel='Time (s)', title='Local body rotation magnitude · degrees')
-    fig.colorbar(im, ax=axes[3], label='Principal rotation angle (°)')
-    fig.suptitle(f'{Path(path).stem} | {len(poses):,} frames · {fps:g} Hz · {len(poses)/fps:.2f} s', fontsize=16)
+    speed = np.linalg.norm(np.diff(joints, axis=0), axis=-1) * fps
+    middle = (time[1:] + time[:-1]) / 2
+    axes[2].plot(middle, speed[:, 0], color='#0d9488', lw=1)
+    axes[2].set(xlabel='Time (s)', ylabel='Hip midpoint speed (m/s)', title='Hip midpoint speed · 30 Hz')
+    # Speeds use room coordinates, so every row includes the body's travel through the room.
+    im = axes[3].imshow(speed.T, aspect='auto', origin='lower', cmap='magma', vmin=0,
+                        vmax=max(float(np.percentile(speed, 99.5)), 0.1),
+                        extent=(time[0], time[-1], -.5, len(NAMES) - .5), interpolation='nearest')
+    axes[3].set_yticks(range(len(NAMES)))
+    axes[3].set_yticklabels(NAMES, fontsize=7)
+    axes[3].set(xlabel='Time (s)', title='Speed of each of the 14 landmarks · 30 Hz')
+    fig.colorbar(im, ax=axes[3], label='Speed (m/s)')
+    fig.suptitle(f'{Path(path).stem} | {len(joints):,} frames · {fps:g} Hz · 14 landmarks · {time[-1] - time[0]:.2f} s', fontsize=16)
     return fig
 
 
-def run(data_dir=DEFAULT_DATA, output_dir=BASE / 'outputs', clip=None):
+def run(data_dir=DEFAULT_DATA, output_dir=BASE / 'outputs', clip=None, standardized_dir=DEFAULT_OUTPUT):
     data_dir, output_dir = Path(data_dir), Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     rows, errors = scan_dataset(data_dir)
@@ -182,7 +174,14 @@ def run(data_dir=DEFAULT_DATA, output_dir=BASE / 'outputs', clip=None):
     (output_dir / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n')
     (output_dir / 'scan_errors.json').write_text(json.dumps(errors, indent=2) + '\n')
     clip = clip or rows[0]['file']
-    for name, fig in [('dataset_overview', plot_overview(rows)), ('sample_motion', plot_clip(data_dir / clip))]:
+    figures = [('dataset_overview', plot_overview)]
+    standardized = Path(standardized_dir) / COLLECTION / clip
+    if standardized.is_file():
+        figures.append(('sample_motion', lambda _: plot_clip(standardized)))
+    else:
+        print(f'Skipped 14-landmark plot: run standardize_hdm05.py to create {standardized}')
+    for name, plot in figures:
+        fig = plot(rows)
         fig.savefig(output_dir / f'{name}.png', dpi=180)
         plt.close(fig)
     return summary
@@ -193,5 +192,6 @@ if __name__ == '__main__':
     parser.add_argument('--data-dir', type=Path, default=DEFAULT_DATA)
     parser.add_argument('--output-dir', type=Path, default=BASE / 'outputs')
     parser.add_argument('--clip', default=None, help='NPZ path relative to data directory; default is the first recording')
+    parser.add_argument('--standardized-dir', type=Path, default=DEFAULT_OUTPUT, help='Output directory of standardize_hdm05.py')
     args = parser.parse_args()
-    print(json.dumps(run(args.data_dir, args.output_dir, args.clip), indent=2))
+    print(json.dumps(run(args.data_dir, args.output_dir, args.clip, args.standardized_dir), indent=2))

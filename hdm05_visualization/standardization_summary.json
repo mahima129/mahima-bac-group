@@ -1,0 +1,18 @@
+{
+  "collection": "MPI_HDM05",
+  "schema": "common14_30fps_v1",
+  "fps": 30,
+  "joints": 14,
+  "units": "meters",
+  "source_recordings": 215,
+  "converted": 215,
+  "failed": 0,
+  "subject_folders": 4,
+  "frames": 257019,
+  "hours": 2.3798055555555555,
+  "window_eligible_recordings": 211,
+  "too_short_for_45_frame_windows": 4,
+  "possible_windows_at_stride5": 49606,
+  "recordings_without_startup_removal": 0,
+  "split_assigned": false
+}

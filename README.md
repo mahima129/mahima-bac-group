@@ -2,7 +2,7 @@
 
 Open [amass_exploration.ipynb](amass_exploration.ipynb). It explains the data, shows a 14-node skeleton and animation, builds past/future windows, compares baseline forecasts, and includes a small optional PyTorch ST-GNN interface.
 
-For HDM05 dataset plots and tutorial-style body rendering, see [HDM05 visualization](hdm05_visualization/README.md) by Valaya Choudhary.
+For HDM05 dataset plots and tutorial-style body rendering, see [HDM05 visualization](hdm05_visualization/README.md) by Valaya Choudhary. All 215 HDM05 recordings are standardized to 14 landmarks at 30 Hz by [standardize_hdm05.py](hdm05_visualization/standardize_hdm05.py), and the plots and player show that motion; converted data stays local.
 
 The **Watch the complete recording as a body** cell adds a shaded SMPL+H surface player covering the entire original recording. It includes scrubbing, playback speed, camera orbit/zoom, a pelvis path, a follow-body camera, and timeline bands locating the first training window. Preview sampling is separate from training preprocessing. The generated `outputs/amass_full_recording.html` is a standalone offline viewer; the notebook embeds the same viewer. A six-frame body overview is also saved to `outputs/amass_body_overview.png` and displayed in the notebook, including when scripts are blocked. Change `SEQUENCE_PATH` and rerun to inspect another recording. This is rendered motion rather than original camera footage.
 
