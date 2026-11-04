@@ -1,0 +1,25 @@
+{
+  "recordings_verified": 2082,
+  "subject_folders": 102,
+  "frames": 962328,
+  "fps": 30,
+  "joints": 14,
+  "failed": 0,
+  "eligible_recordings": 1944,
+  "too_short_for_45_frame_windows": 138,
+  "possible_windows_at_stride5": 175356,
+  "checks": [
+    "recording coverage",
+    "all file checksums",
+    "all shapes and finite values",
+    "14-joint order",
+    "30Hz timestamps and expected lengths",
+    "hip centering and world reconstruction"
+  ],
+  "split_assigned": false,
+  "recordings_without_startup_removal": 7,
+  "collection": "CMU",
+  "schema": "common14_30fps_v1",
+  "units": "meters",
+  "decoder_equivalence": "Sampled male/female joints matched full SMPL+H output within 2.4e-7 meters; full selected-recording preprocessing matched executed notebook."
+}

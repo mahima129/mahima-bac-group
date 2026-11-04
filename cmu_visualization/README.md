@@ -4,6 +4,26 @@ Author: **Angelina Huang**
 
 Exploration of the AMASS CMU motion collection, complementing the repository's HumanEva notebook. The local download contains **2,082 motion sequences**, **102 subject folders**, **3,509,624 frames**, and approximately **9.19 hours**. Six auxiliary `shape.npz` files are excluded from the motion inventory.
 
+## Standardize complete recordings
+
+`standardize_cmu.py` converts all local motion recordings to the same 14-landmark layout and 30 Hz preprocessing used by the HumanEva notebook. It caches body models and computes joint forward kinematics without mesh skinning. On sampled male and female motion frames, this path matched the full body-model joints within 0.00024 mm; the complete selected-recording preprocessing matched the executed notebook within numerical precision.
+
+After installing the body-model dependencies and compatible model assets, run from the repository root:
+
+```sh
+python cmu_visualization/standardize_cmu.py --data-dir /path/to/CMU --output-dir outputs/common14_30fps
+```
+
+The output preserves one file per original recording under `CMU/<subject>/`, with `joints` (world coordinates), `relative` (hip-centered coordinates), `roots`, source timestamps and JSON metadata. Arrays use `(T,14,3)` and meters; roots use `(T,1,3)`. The manifest preserves source IDs, subjects, model/source hashes, output checksums and conversion status. Each written cache is reopened and checked for finite values, 30 Hz timestamps, expected layout and world-position reconstruction.
+
+The causal 12 Hz low-pass filter and 15-frame startup removal match the group workflow. Very short recordings are retained without the startup removal and explicitly marked ineligible for 45-frame forecast windows. Split assignments are left null: combine recording manifests across collections and decide the group split before making overlapping windows. Keep recording boundaries, and keep derived data local under the dataset terms. This conversion does not fit statistical scaling or normalize orientation/body size.
+
+### Completed batch results
+
+All **2,082 recordings** were converted with **zero failures**, producing **962,328 frames** at 30 Hz. **1,944 recordings** can supply the group's 30-past/15-future windows; the remaining **138 short recordings** are retained and flagged. Seven of those short recordings retain their startup frames because removing 0.5 seconds would leave fewer than two frames. Every saved file passed a complete read-back audit of checksums, array shapes, finite values, joint order, timestamps, expected frame counts, hip centering and world-position reconstruction. Aggregate results are recorded in [standardization_summary.json](standardization_summary.json).
+
+Converted recordings, detailed manifests and verification reports remain local. Only the exporter, documentation and aggregate results are included in GitHub. No split has been applied to these outputs; the older notebook's collection-level starter split remains a separate example policy. The full standardized batch is ready for the group's later combined-dataset split.
+
 ## Completed visualization
 
 Open [CMU_Visualization.ipynb](CMU_Visualization.ipynb) to see the executed results:
