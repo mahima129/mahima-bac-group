@@ -5,3 +5,5 @@ outputs/
 __pycache__/
 .ipynb_checkpoints/
 .mplconfig/
+CMU/
+standardized/
