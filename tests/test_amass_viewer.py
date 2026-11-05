@@ -36,6 +36,21 @@ class ViewerTests(unittest.TestCase):
                                       np.array([[0, 1, 2]]), [0, 1], np.zeros((2, 3)),
                                       'test', joints=joints)
 
+    def test_landmarks_overlay_has_only_the_supplied_14_points(self):
+        landmarks = to_common(synthetic_motion(frames=3))
+        with tempfile.TemporaryDirectory() as directory:
+            path = write_mesh_viewer(Path(directory) / 'view.html', np.zeros((3, 4, 3)), np.array([[0, 1, 2]]),
+                                     [0.5, 0.5 + 1 / 30, 0.5 + 2 / 30], landmarks[:, 0], 'test',
+                                     landmarks=landmarks, text={'subtitle': 'Standardized'})
+            html = path.read_text()
+        payload = json.loads(html.split('const data=', 1)[1].split(';\nconst $=', 1)[0])
+        self.assertEqual(list(payload['layouts']), ['common'])
+        np.testing.assert_allclose(payload['layouts']['common']['positions'], landmarks)
+        self.assertEqual(payload['text'], {'subtitle': 'Standardized'})
+        with tempfile.TemporaryDirectory() as directory, self.assertRaisesRegex(ValueError, 'landmarks must be'):
+            write_mesh_viewer(Path(directory) / 'view.html', np.zeros((3, 4, 3)), np.array([[0, 1, 2]]),
+                              [0, 1, 2], landmarks[:, 0], 'test', landmarks=landmarks[:2])
+
 
 if __name__ == '__main__':
     unittest.main()

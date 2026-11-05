@@ -13,7 +13,7 @@ output{font-variant-numeric:tabular-nums}#status{min-height:20px}small{color:#54
 .scene{position:relative}.scene #labels{position:absolute;inset:0;pointer-events:none;background:transparent}
 .controls input[type=range]{width:110px}.inspector{padding:10px;background:#fff;border-radius:8px}.key{color:#8e3900}
 </style></head><body><main>
-<h1 id="title"></h1><p>Complete recording · shaded SMPL+H body · rendered motion, without original camera footage</p>
+<h1 id="title"></h1><p id="subtitle">Complete recording · shaded SMPL+H body · rendered motion, without original camera footage</p>
 <div class="scene"><canvas id="view" aria-label="Interactive 3D body and aligned joints; drag to rotate and scroll to zoom"></canvas><canvas id="labels" aria-hidden="true"></canvas></div>
 <div class="controls"><button id="play">Play</button><button id="restart">Restart</button>
 <output id="time"></output><label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
@@ -26,11 +26,11 @@ output{font-variant-numeric:tabular-nums}#status{min-height:20px}small{color:#54
 <label>Body opacity <input id="opacity" type="range" min="0" max="1" step="0.05" value="0.35"></label>
 </div>
 <div class="inspector" id="inspector"><label>Inspect joint <select id="joint"></select></label> <output id="coordinates"></output><p class="key">Blue: left · orange: right · gold: torso centers · white: selected joint</p></div>
-<p>Mesh and joints share the same original source frame, shape, rotation, translation, and axes. Joint centers lie inside the body; pelvis and shoulder midpoints in the 14-landmark layout are derived points. These are model-derived joints, rather than independently measured ground truth.</p>
+<p id="overlayNote">Mesh and joints share the same original source frame, shape, rotation, translation, and axes. Joint centers lie inside the body; pelvis and shoulder midpoints in the 14-landmark layout are derived points. These are model-derived joints, rather than independently measured ground truth.</p>
 <div class="track"><span id="observed" class="band observed"></span><span id="future" class="band future"></span><span id="cursor" class="cursor"></span></div>
 <input id="scrub" type="range" min="0" step="0.001" value="0" aria-label="Recording time in seconds">
 <div class="legend"><span id="start"></span><span id="window"></span><span id="end"></span></div>
-<p id="status" role="status"></p><small>Drag to orbit · scroll to zoom · scrub to any point. The floor and path preserve room translation. Preview frames are sampled across the entire recording; training uses its separate 30 Hz pipeline. DMPL soft-tissue deformation is disabled.</small>
+<p id="status" role="status"></p><small id="controlsNote">Drag to orbit · scroll to zoom · scrub to any point. The floor and path preserve room translation. Preview frames are sampled across the entire recording; training uses its separate 30 Hz pipeline. DMPL soft-tissue deformation is disabled.</small>
 </main><script>
 'use strict';
 const data=__MOTION_DATA__;
@@ -55,6 +55,8 @@ const alpha=gl.getUniformLocation(program,'alpha'),roundPoint=gl.getUniformLocat
 const jointBuffer=gl.createBuffer(),boneBuffer=gl.createBuffer(),labelCanvas=$('labels'),labelContext=labelCanvas.getContext('2d');
 let cameraMatrix;
 const hasJoints=Object.keys(data.layouts).length>0;
+for(const o of [...$('layout').options])if(hasJoints&&!data.layouts[o.value])o.remove();
+for(const [id,caption] of Object.entries(data.text||{}))if($(id))$(id).textContent=caption;
 if(!hasJoints){$('overlayControls').hidden=true;$('inspector').hidden=true;}
 function populateJoints(){if(!hasJoints)return;$('joint').replaceChildren();data.layouts[$('layout').value].names.forEach((name,i)=>{const o=document.createElement('option');o.value=i;o.textContent=i+': '+name;$('joint').appendChild(o);});}
 populateJoints();
@@ -105,7 +107,7 @@ const opacity=Number($('opacity').value);if(opacity>0){gl.enable(gl.BLEND);gl.bl
 if(opacity>0&&!$('xray').checked){gl.colorMask(false,false,false,false);bind(body);gl.drawElements(gl.TRIANGLES,faces.length,gl.UNSIGNED_SHORT,0);gl.colorMask(true,true,true,true);}
 drawOverlay(pixel);
 $('time').textContent=current.toFixed(2)+' / '+duration.toFixed(2)+' s';$('scrub').value=current;$('cursor').style.left=100*(current-beginning)/(duration-beginning)+'%';
-$('status').textContent='Source frame preview '+(index+1)+' / '+data.count+' · '+($('follow').checked?'camera follows body':'fixed camera, world motion')+' · Z up';}
+$('status').textContent=(data.text&&data.text.frameLabel||'Source frame preview')+' '+(index+1)+' / '+data.count+' · '+($('follow').checked?'camera follows body':'fixed camera, world motion')+' · Z up';}
 function setPlaying(value){playing=value;$('play').textContent=value?'Pause':'Play';}
 $('play').onclick=()=>{if(current>=duration)current=beginning;setPlaying(!playing);render();};
 $('restart').onclick=()=>{current=beginning;render();};$('scrub').oninput=()=>{current=Number($('scrub').value);setPlaying(false);render();};

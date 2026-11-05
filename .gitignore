@@ -5,3 +5,6 @@ outputs/
 __pycache__/
 .ipynb_checkpoints/
 .mplconfig/
+hdm05_visualization/outputs/
+*.tar.bz2
+*.tar.xz
