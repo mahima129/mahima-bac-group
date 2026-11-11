@@ -1,5 +1,7 @@
 # Joint-motion forecasting with AMASS
 
+For Team 1's shared recording schema, metadata generation and directory organization, see [data_catalog/README.md](data_catalog/README.md). The generator catalogs raw collections, verifies corresponding 14-landmark/30 FPS exports and preserves subject/recording IDs for the later split and windowing stages.
+
 Open [amass_exploration.ipynb](amass_exploration.ipynb). It explains the data, shows a 14-node skeleton and animation, builds past/future windows, compares baseline forecasts, and includes a small optional PyTorch ST-GNN interface.
 
 For HDM05 dataset plots and tutorial-style body rendering, see [HDM05 visualization](hdm05_visualization/README.md) by Valaya Choudhary. All 215 HDM05 recordings are standardized to 14 landmarks at 30 Hz by [standardize_hdm05.py](hdm05_visualization/standardize_hdm05.py), and the plots and player show that motion; converted data stays local.
