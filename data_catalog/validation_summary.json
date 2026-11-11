@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0.0",
+  "recordings": 2082,
+  "subjects": 102,
+  "collections": [
+    "CMU"
+  ],
+  "processed_recordings": 2082,
+  "errors": 0,
+  "split_assigned": false,
+  "identity_review_required": true,
+  "checks": [
+    "all raw poses, translations and betas finite",
+    "all source/processed checksums",
+    "all recording and subject joins",
+    "processed shape, dtype, joint order and edges",
+    "30 FPS time grids, frame counts and startup policy",
+    "hip centering and world-position reconstruction"
+  ]
+}
