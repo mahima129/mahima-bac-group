@@ -5,6 +5,7 @@ Prepares data to train on **22 SMPL body joints at 30 FPS**.
 - [Visualization](#visualization)
 - [Creating the splits](#creating-the-splits) — setup, preprocessing, catalog, identities, splitting and windows
 - [Replicating the frozen splits](#replicating-the-frozen-splits) — teammate reproduction and model input
+- [HDM05 forecasting baseline](forecasting/README.md) — Valaya’s separate 14-landmark experiment
 
 ```text
 pipeline/                    Complete data workflow:
