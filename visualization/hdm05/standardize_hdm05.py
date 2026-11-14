@@ -1,4 +1,4 @@
-"""Convert complete AMASS-HDM05 recordings to 14 landmarks at 30 Hz, before splitting."""
+"""Legacy 14-landmark visualization exporter; use pipeline/preprocess.py for 22-joint training."""
 from pathlib import Path
 import argparse
 import hashlib
@@ -8,9 +8,9 @@ import time
 
 import numpy as np
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-from amass_tools import (NAMES, EDGES, extract_joints, load_motion,  # noqa: E402
+from pipeline.motion import (NAMES, EDGES, extract_joints, load_motion,  # noqa: E402
                          to_common, resample_positions, root_relative)
 
 COLLECTION = 'MPI_HDM05'

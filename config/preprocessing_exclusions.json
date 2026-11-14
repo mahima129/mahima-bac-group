@@ -1,0 +1,12 @@
+[
+  {
+    "source": "EKUT/265/MTR03_poses.npz",
+    "sha256": "5487ff680115f1c61e7642a75ab70cb0850bde794f9d434593a0fff70a74c433",
+    "reason": "Contains only one source frame; temporal preprocessing requires at least two frames."
+  },
+  {
+    "source": "KIT/9/WalkingStraightBackwards08_poses.npz",
+    "sha256": "bd011ff106991abce4db951ba747ff061438539bddfd099ff37c24105480df70",
+    "reason": "Contains only one source frame; temporal preprocessing requires at least two frames."
+  }
+]

@@ -1,6 +1,26 @@
-# Python 3.11 or 3.12 recommended for the optional AMASS body-model stack.
-numpy>=1.24,<3
-scipy>=1.10,<2
+# One environment for preprocessing, splitting, training-data loading and visualization.
+# Core runtime pins match the completed macOS arm64 / Python 3.9.6 pipeline run.
+# Create a Python 3.9 environment; install from the repository root.
+# Review the body-model software terms before installation; model assets are separate.
+attrs==26.1.0
+filelock==3.19.1
+fsspec==2025.10.0
+human_body_prior @ git+https://github.com/nghorbani/human_body_prior@4c246d8a83ce16d3cff9c79dcf04d81fa440a6bc
+jinja2==3.1.6
+jsonschema==4.25.1
+jsonschema-specifications==2025.9.1
+markupsafe==3.0.4
+mpmath==1.3.0
+networkx==3.2.1
+numpy==2.0.2
+referencing==0.36.2
+rpds-py==0.27.1
+scipy==1.13.1
+sympy==1.14.0
+torch==2.8.0
+typing-extensions==4.15.0
+
+# Plotting and notebooks use the same environment.
 matplotlib>=3.7,<4
 jupyterlab>=4,<5
 ipykernel>=6,<7

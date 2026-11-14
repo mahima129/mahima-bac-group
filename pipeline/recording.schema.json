@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:mahima-bac-group:recording:2.0.0",
+  "title": "AMASS recording metadata v2",
+  "description": "One raw recording with optional verified smpl22_30fps_v1 counterpart. The 14-landmark view is derived on demand.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "recording_id": {
+      "type": "string",
+      "pattern": "^[^/]+/[^/]+/[^/]+$"
+    },
+    "collection": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*$"
+    },
+    "subject_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "subject_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "person_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "split_group_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sequence_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split": {
+      "enum": [
+        null,
+        "train",
+        "val",
+        "test"
+      ]
+    },
+    "action_label": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "media_paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+      },
+      "uniqueItems": true
+    },
+    "raw": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "duration_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "elapsed_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "representation": {
+          "const": "smplh_axis_angle"
+        },
+        "pose_dimensions": {
+          "const": 156
+        },
+        "shape_coefficients": {
+          "const": 16
+        },
+        "body_model_gender": {
+          "enum": [
+            "male",
+            "female",
+            "neutral"
+          ]
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "fps",
+        "frames",
+        "duration_s",
+        "elapsed_s",
+        "representation",
+        "pose_dimensions",
+        "shape_coefficients",
+        "body_model_gender"
+      ],
+      "additionalProperties": false
+    },
+    "processed": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "fps": {
+              "const": 30.0
+            },
+            "frames": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "duration_s": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "elapsed_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "layout": {
+              "const": "smpl22_v1"
+            },
+            "joint_count": {
+              "const": 22
+            },
+            "joint_names": {
+              "const": [
+                "pelvis",
+                "left_hip",
+                "right_hip",
+                "spine1",
+                "left_knee",
+                "right_knee",
+                "spine2",
+                "left_ankle",
+                "right_ankle",
+                "spine3",
+                "left_foot",
+                "right_foot",
+                "neck",
+                "left_collar",
+                "right_collar",
+                "head",
+                "left_shoulder",
+                "right_shoulder",
+                "left_elbow",
+                "right_elbow",
+                "left_wrist",
+                "right_wrist"
+              ]
+            },
+            "units": {
+              "const": "meters"
+            },
+            "coordinates": {
+              "const": "source_axes"
+            },
+            "positions_dtype": {
+              "const": "float32"
+            },
+            "root_center": {
+              "const": "smpl_pelvis"
+            },
+            "source_time_start_s": {
+              "type": "number",
+              "minimum": 0
+            },
+            "discarded_start_frames": {
+              "enum": [
+                0,
+                15
+              ]
+            },
+            "filter": {
+              "type": "string",
+              "minLength": 1
+            },
+            "resampling": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_model": {
+              "const": "smplh_16betas_no_dmpl"
+            },
+            "model_sha256": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "source_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "window_eligible_45": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "fps",
+            "frames",
+            "duration_s",
+            "elapsed_s",
+            "layout",
+            "joint_count",
+            "joint_names",
+            "units",
+            "coordinates",
+            "positions_dtype",
+            "root_center",
+            "source_time_start_s",
+            "discarded_start_frames",
+            "filter",
+            "resampling",
+            "source_model",
+            "model_sha256",
+            "source_sha256",
+            "window_eligible_45"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "recording_id",
+    "collection",
+    "subject_id",
+    "subject_key",
+    "person_id",
+    "split_group_id",
+    "sequence_id",
+    "split",
+    "action_label",
+    "media_paths",
+    "raw",
+    "processed"
+  ],
+  "additionalProperties": false
+}

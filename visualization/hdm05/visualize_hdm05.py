@@ -13,12 +13,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 BASE = Path(__file__).resolve().parent
-sys.path.insert(0, str(BASE.parent))
-from amass_tools import NAMES  # noqa: E402
-from standardize_hdm05 import COLLECTION, DEFAULT_OUTPUT  # noqa: E402
+REPO = BASE.parents[1]
+sys.path.insert(0, str(REPO))
+from pipeline.motion import NAMES  # noqa: E402
+from visualization.hdm05.standardize_hdm05 import COLLECTION, DEFAULT_OUTPUT  # noqa: E402
 
 # MPI_HDM05 is the collection name in the AMASS SMPL+H release.
-DEFAULT_DATA = Path(os.environ.get('HDM05_DATA_DIR', str(BASE.parent / 'data' / 'amass' / 'MPI_HDM05'))).expanduser()
+DEFAULT_DATA = Path(os.environ.get('HDM05_DATA_DIR', str(REPO / 'data' / 'amass' / 'MPI_HDM05'))).expanduser()
 COLOR = '#2563eb'
 # Expected names look like HDM_mm_01-01_01_120_poses.npz: subject, scene, take, capture rate.
 # Fields stay blank when a file does not follow this pattern.

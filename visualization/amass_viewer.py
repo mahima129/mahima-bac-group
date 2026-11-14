@@ -4,11 +4,12 @@ import json
 from pathlib import Path
 
 import numpy as np
-from amass_tools import SMPL22, PARENTS22, NAMES, EDGES, to_common
+from pipeline.motion import SMPL22, PARENTS22, NAMES, EDGES, to_common
 
 
 def write_mesh_viewer(path, vertices, faces, times, roots, title,
-                      observed=(0.5, 1.5), future=(1.5, 2.0), joints=None, landmarks=None, text=None):
+                      observed=(0.5, 1.5), future=(1.5, 2.0), joints=None, landmarks=None,
+                      text=None, recordings=None, recording_index=0):
     """Write a self-contained player, with no CDN or video codec dependency.
 
     Coordinates are Z-up for display. Quantization is only for this preview;
@@ -52,6 +53,11 @@ def write_mesh_viewer(path, vertices, faces, times, roots, title,
         payload['layouts'] = {'common': dict(names=NAMES, edges=EDGES, positions=landmarks.tolist())}
     payload['text'] = dict(text or {})
     payload['meshPrecisionMm'] = float(np.linalg.norm(span / 65535) * 500)
+    recordings = list(recordings or [])
+    if recordings and not 0 <= recording_index < len(recordings):
+        raise ValueError('recording_index must select an entry in recordings')
+    payload['recordings'] = recordings
+    payload['recordingIndex'] = recording_index
     template = Path(__file__).with_name('amass_viewer.html').read_text()
     # Prevent a sequence name from closing the script element.
     document = template.replace('__MOTION_DATA__', json.dumps(payload).replace('<', '\\u003c'))

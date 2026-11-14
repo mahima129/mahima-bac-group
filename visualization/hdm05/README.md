@@ -1,5 +1,7 @@
 # HDM05 motion visualization
 
+This folder retains the historical **14-landmark visualization** workflow and its recorded results. Canonical training now uses **22 SMPL joints** via [`pipeline/preprocess.py`](../../pipeline/preprocess.py); see [preprocessing and split creation](../../README.md#creating-the-splits). Do not register these legacy 14-joint caches as v2 training data.
+
 Author: **Valaya Choudhary**
 
 Visualization of **HDM05**, a motion capture database recorded at Universität Bonn ([project page](https://resources.mpi-inf.mpg.de/HDM05/)), in the version released through [AMASS](https://amass.is.tue.mpg.de/) as `MPI_HDM05`. AMASS fits the SMPL+H body model to the original marker recordings, so every frame is stored as body-model parameters rather than marker positions. These notebooks read those parameters and summarize the collection. All motion is standardized to **14 landmarks at 30 Hz**, and that is what the plots and the 3D body player show.
@@ -33,7 +35,7 @@ These are rotations, not joint positions. Positions come from passing the parame
 
 ## Standardized motion
 
-`standardize_hdm05.py` converts every recording using the shared pipeline in [`amass_tools.py`](../amass_tools.py):
+`standardize_hdm05.py` converts every recording using the shared pipeline in [`pipeline/motion.py`](../../pipeline/motion.py):
 
 1. **14 landmarks:** hips, knees, ankles, shoulders, elbows and wrists, plus the hip and shoulder midpoints.
 2. **30 Hz:** a causal 12 Hz low-pass filter, then every fourth 120 Hz sample. The filter delay is kept.
@@ -66,14 +68,14 @@ body_models/smplh/{male,female}/model.npz     # body notebook only
 ```
 
 1. On the [AMASS download page](https://amass.is.tue.mpg.de/download.php), download **HDM05** as the **SMPL+H** archive and extract it into `data/amass/`. The folder must be named `MPI_HDM05`.
-2. For the body notebook, download the AMASS-compatible **16-beta SMPL+H** models ("Extended SMPL+H model") from the [MANO site](https://mano.is.tue.mpg.de/) and install `requirements-body-model.txt`.
+2. For the body notebook, download the AMASS-compatible **16-beta SMPL+H** models ("Extended SMPL+H model") from the [MANO site](https://mano.is.tue.mpg.de/) and install `requirements.txt`.
 
 From the repository root:
 
 ```sh
-python3 -m pip install -r hdm05_visualization/requirements.txt
-python3 hdm05_visualization/standardize_hdm05.py      # About 2 minutes; needs step 2.
-python3 -m jupyter lab hdm05_visualization/HDM05_Visualization.ipynb
+python3 -m pip install -r requirements.txt
+python3 -m visualization.hdm05.standardize_hdm05      # About 2 minutes; needs step 2.
+python3 -m jupyter lab visualization/hdm05/HDM05_Visualization.ipynb
 ```
 
 Set `HDM05_DATA_DIR` to use another data location (it must point at the `MPI_HDM05` folder) `HDM05_MODEL_ROOT` for the directory containing `smplh`, and `HDM05_STANDARDIZED_DIR` for another location of the standardized files. Without models, the body notebook still inspects the files and reports that the body cells were skipped. `standardize_hdm05.py` takes matching `--data-dir`, `--model-root` and `--output-dir` options.
@@ -81,9 +83,9 @@ Set `HDM05_DATA_DIR` to use another data location (it must point at the `MPI_HDM
 To generate the reports and PNGs without Jupyter:
 
 ```sh
-MPLBACKEND=Agg python3 hdm05_visualization/visualize_hdm05.py --data-dir /path/to/MPI_HDM05
+MPLBACKEND=Agg python3 -m visualization.hdm05.visualize_hdm05 --data-dir /path/to/MPI_HDM05
 ```
 
-Use `--clip mm/HDM_mm_01-01_01_120_poses.npz` to inspect a particular recording; by default the first one is used. The 14-landmark plot needs that recording's standardized file and is skipped with a message if it is missing. Results go to the Git-ignored `hdm05_visualization/outputs/` directory.
+Use `--clip mm/HDM_mm_01-01_01_120_poses.npz` to inspect a particular recording; by default the first one is used. The 14-landmark plot needs that recording's standardized file and is skipped with a message if it is missing. Results go to the Git-ignored `visualization/hdm05/outputs/` directory.
 
 Cite Mahmood et al., *AMASS: Archive of Motion Capture as Surface Shapes*, ICCV 2019, and Müller et al., *Documentation Mocap Database HDM05*, Universität Bonn, 2007.

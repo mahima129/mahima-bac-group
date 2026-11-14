@@ -1,0 +1,137 @@
+{
+  "schema": "amass_frozen_experiment_v1",
+  "name": "forecast_v1",
+  "created_date": "2026-11-13",
+  "preprocessing": {
+    "cache_schema": "smpl22_30fps_v1",
+    "metadata_schema": "2.0.0",
+    "layout": "smpl22_v1",
+    "joints": 22,
+    "fps": 30,
+    "units": "meters",
+    "root_center": "smpl_pelvis",
+    "filter": "causal_butter4_cutoff_12Hz; delay retained (none when source is already 30 FPS)",
+    "resampling": "latest source sample; no upsampling",
+    "startup_policy": "discard 15 frames when downsampling and at least two remain",
+    "model_sha256": {
+      "male": "be42bff1ff0589cf0467893bcfbbeb3f9b533ba151031c8cdfb64ca1dcb34947",
+      "female": "fc10da26f7fc1d5a913c1fba57ed67a84ab9c55e5391c653c983d57acf1a39d2"
+    }
+  },
+  "split": {
+    "run": "subject_v1",
+    "seed": 42,
+    "ratios": {
+      "train": 0.8,
+      "val": 0.1,
+      "test": 0.1
+    },
+    "algorithm": "connected_groups_greedy_duration_v1"
+  },
+  "windows": {
+    "run": "forecast_v1",
+    "past": 30,
+    "future": 15,
+    "stride": 5
+  },
+  "identity_assumptions": {
+    "person_map_sha256": "33f22c0c4ddc3678639c94e211c35ed316d871977522b563d9c99f9b23f9ba88",
+    "mapping_snapshot": "person_map.csv",
+    "cross_study_policy": "Different studies treated as separate identities, as instructed by the user.",
+    "cross_study_identity_independence_verified": false,
+    "within_study_aliases": "User-entered aliases preserved; accidental ID collisions corrected.",
+    "audit_scope": "Declared subject/person IDs and duplicate-file groups are disjoint; undocumented physical identity overlap is not established."
+  },
+  "inputs": {
+    "person_map": "person_map.csv",
+    "assignments": "assignments.json",
+    "recordings": "recordings.jsonl",
+    "exclusion_policy": "config/preprocessing_exclusions.json",
+    "exclusion_policy_sha256": "8dd27d0cf4ac5fdd9dae4be5e7dcd6c3d67ae258bbbd88c22c437a15668cc930",
+    "requirements": "requirements.txt",
+    "requirements_sha256": "3a0958a31a0d4b807cd627c585be9cf2663b7219b25b713efbab06cf16928fe7"
+  },
+  "expected": {
+    "recordings": 14234,
+    "person_labels": 443,
+    "source_recordings": 14236,
+    "excluded_recordings": 2,
+    "collections": 20,
+    "subject_folders": 467,
+    "processed_frames": 5183088,
+    "total_windows": 918496,
+    "splits": {
+      "train": {
+        "recordings": 11497,
+        "person_labels": 356,
+        "subject_folders": 367,
+        "leakage_groups": 356,
+        "windows": 733962,
+        "too_short_recordings": 439,
+        "processed_hours": 38.39339814814842,
+        "duration_fraction": 0.8000032027239373
+      },
+      "val": {
+        "recordings": 1386,
+        "person_labels": 44,
+        "subject_folders": 53,
+        "leakage_groups": 44,
+        "windows": 92085,
+        "too_short_recordings": 26,
+        "processed_hours": 4.799027777777781,
+        "duration_fraction": 0.09999733749455873
+      },
+      "test": {
+        "recordings": 1351,
+        "person_labels": 43,
+        "subject_folders": 47,
+        "leakage_groups": 43,
+        "windows": 92449,
+        "too_short_recordings": 36,
+        "processed_hours": 4.799129629629624,
+        "duration_fraction": 0.0999994597815041
+      }
+    },
+    "audit": {
+      "all_splits_nonempty": true,
+      "checked_keys": [
+        "subject_key",
+        "person_id",
+        "split_group_id",
+        "raw.sha256",
+        "processed.sha256"
+      ],
+      "checked_recordings": 14234,
+      "identity_scope": "Declared subject/person IDs and duplicate-file groups are disjoint; undocumented physical identity overlap is not established.",
+      "passed": true,
+      "transitive_groups_checked": true,
+      "cross_study_identity_independence_verified": false
+    }
+  },
+  "provenance": {
+    "environment": "macOS arm64; Python 3.9.6; Torch 2.8.0; NumPy 2.0.2; SciPy 1.13.1",
+    "preprocessing_source_sha256": {
+      "pipeline/preprocess.py": "a04d893fe741f80ff479884611335635b7344a07789b612c5d42873a1d3a9221",
+      "pipeline/motion.py": "a9ada11034059251c5985a1fbd02b001e9f81d01337eb09aa262e3cd6069d69a",
+      "pipeline/generate.py": "d01a31da8c631ada5209550c541e73ab2aba1b16bcb378e008d0fa0db1b86984",
+      "pipeline/curation.py": "117a43088cc6f5b7735fb982cbe6bbc921357d76b2af105c6f0efb0cf53a20ca",
+      "pipeline/split.py": "f9cf84cdaf88f902e9c650167ac36559c2a19b495a62211674f15ff83896fc41",
+      "pipeline/windows.py": "6e1a47c2cba79abfe3fae0187114a355ca0358881f0a600e47646cd25e0e4632",
+      "pipeline/recording.schema.json": "a357e09ff0c39fb6b28993d16cd6f008bd5e4cdda981b417528d6ea6cd7761e9",
+      "config/preprocessing_exclusions.json": "8dd27d0cf4ac5fdd9dae4be5e7dcd6c3d67ae258bbbd88c22c437a15668cc930",
+      "requirements.txt": "3a0958a31a0d4b807cd627c585be9cf2663b7219b25b713efbab06cf16928fe7",
+      "pipeline/storage.py": "244048bc203a7714bdaf380f3de6f920ccadc72a9f1c4de90a752ff29cde3099"
+    },
+    "based_on_git_commit": "e67a8af73f2d0d45a16b1e2c2039de115ce3e59e",
+    "includes_local_code_changes": true,
+    "timings_seconds": {
+      "preprocessing": 6664.912938594818,
+      "initial_preprocessing_and_catalog": 6757.72630238533,
+      "split_window_continuation": 204.3614857196808
+    },
+    "cache_bytes": 2544582191,
+    "environment_configuration_note": "Requirements consolidated after the run: measured core runtime pins retained, plotting/notebook dependencies added to the shared environment. The amass_tools.py installation hint now points to requirements.txt; numerical preprocessing is unchanged. The full combined environment was not used for the original timing measurement.",
+    "organization_note": "Core modules moved into pipeline/ after the completed run; imports, documentation and source fingerprints updated. Recording data, numerical processing, identity assignments and window settings are unchanged.",
+    "manifest_consolidation_note": "Generated hub converted to the three-file amass_manifest_v1 format after the completed run. Existing assignments and per-recording window counts/order preserved exactly; no split reassignment or numerical preprocessing. Core fingerprints updated for generators and consumers of the consolidated format."
+  }
+}

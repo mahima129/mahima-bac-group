@@ -1,5 +1,0 @@
-# Install only after accepting the relevant model/software terms.
-# Legacy decoder supports the existing Python 3.9 environment and PyTorch 2.x.
-# The newer 6b883ec pin requires Python 3.11+ and torch>=2.13,<2.14.
-torch>=2,<3
-human_body_prior @ git+https://github.com/nghorbani/human_body_prior@4c246d8a83ce16d3cff9c79dcf04d81fa440a6bc

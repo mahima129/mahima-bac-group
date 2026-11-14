@@ -10,6 +10,7 @@ SMPL22 = ('pelvis left_hip right_hip spine1 left_knee right_knee spine2 '
           'right_collar head left_shoulder right_shoulder left_elbow right_elbow '
           'left_wrist right_wrist').split()
 PARENTS22 = np.array([-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19])
+EDGES22 = [(int(parent), child) for child, parent in enumerate(PARENTS22) if parent >= 0]
 NAMES = ['pelvis_mid', 'shoulder_mid', 'left_hip', 'right_hip', 'left_knee',
          'right_knee', 'left_ankle', 'right_ankle', 'left_shoulder',
          'right_shoulder', 'left_elbow', 'right_elbow', 'left_wrist', 'right_wrist']
@@ -25,12 +26,41 @@ def to_common(joints, source='smpl'):
     ids = SMPL_LIMBS if source == 'smpl' else MP_LIMBS if source == 'mediapipe' else None
     if ids is None:
         raise ValueError('source must be smpl or mediapipe')
-    if joints.ndim != 3 or joints.shape[-1] != 3 or joints.shape[1] <= max(ids):
-        raise ValueError('Expected (T, J, 3) with enough source joints')
-    limbs = joints[:, ids]
-    pelvis = limbs[:, :2].mean(axis=1, keepdims=True)
-    shoulders = limbs[:, 6:8].mean(axis=1, keepdims=True)
-    return np.concatenate([pelvis, shoulders, limbs], axis=1)
+    if joints.ndim < 2 or joints.shape[-1] != 3 or joints.shape[-2] <= max(ids):
+        raise ValueError('Expected (..., J, 3) with enough source joints')
+    limbs = joints[..., ids, :]
+    pelvis = limbs[..., :2, :].mean(axis=-2, keepdims=True)
+    shoulders = limbs[..., 6:8, :].mean(axis=-2, keepdims=True)
+    return np.concatenate([pelvis, shoulders, limbs], axis=-2)
+
+
+def common14_view(joints22):
+    """Project world positions or model predictions (...,22,3) to 14 landmarks.
+
+    This is joint selection/midpoint construction, not a geometric reflection.
+    Recenter on the derived hip midpoint, which differs from SMPL's native pelvis.
+    No inverse mapping from 14 observations to all 22 joints is implied.
+    """
+    joints22 = np.asarray(joints22, dtype=np.float32)
+    if joints22.ndim < 2 or joints22.shape[-2:] != (22, 3) or not np.isfinite(joints22).all():
+        raise ValueError('Expected finite (...,22,3) SMPL joint coordinates')
+    joints = to_common(joints22)
+    relative, roots = root_relative(joints)
+    return dict(joints=joints, relative=relative, roots=roots)
+
+
+def motion_paths(root):
+    """Discover pose recordings, including SOMA's stageii filenames, not shape assets."""
+    return sorted(p for p in Path(root).rglob('*.npz')
+                  if p.name.endswith(('_poses.npz', '_stageii.npz')))
+
+
+def sequence_name(path):
+    name = Path(path).name
+    for suffix in ('_poses.npz', '_stageii.npz'):
+        if name.endswith(suffix):
+            return name[:-len(suffix)]
+    raise ValueError(f'Unrecognized recording filename: {name}')
 
 
 def inspect_npz(path):
@@ -49,10 +79,19 @@ def inspect_npz(path):
 def load_motion(path):
     """Strictly load the legacy SMPL+H AMASS schema, never reinterpret SMPL-X."""
     with np.load(path, allow_pickle=False) as z:
-        required = {'poses', 'trans', 'betas', 'gender', 'mocap_framerate'}
+        required = {'poses', 'trans', 'betas', 'gender'}
         if not required.issubset(z.files):
             raise ValueError(f'{path}: expected SMPL+H keys; missing {required - set(z.files)}')
         out = {k: np.array(z[k]) for k in required}
+        fps_values = [float(z[k].item()) for k in ('mocap_framerate', 'mocap_frame_rate') if k in z.files]
+        if not fps_values or any(v != fps_values[0] for v in fps_values):
+            raise ValueError(f'{path}: missing or conflicting source frame rates')
+        out['fps'] = fps_values[0]
+        if 'surface_model_type' in z.files:
+            model = z['surface_model_type'].item()
+            model = model.decode() if isinstance(model, bytes) else str(model)
+            if model != 'smplh':
+                raise ValueError(f'{path}: expected SMPL+H surface model, got {model}')
     poses, trans = out['poses'], out['trans']
     if poses.ndim != 2 or poses.shape[1] != 156:
         raise ValueError(f'{path}: expected SMPL+H poses (T,156), got {poses.shape}. '
@@ -64,7 +103,6 @@ def load_motion(path):
     for k in ['poses', 'trans', 'betas']:
         if not np.isfinite(out[k]).all():
             raise ValueError(f'{path}: nonfinite {k}')
-    out['fps'] = float(out.pop('mocap_framerate').item())
     if not np.isfinite(out['fps']) or out['fps'] <= 0:
         raise ValueError('Invalid frame rate')
     gender = out['gender'].item()
@@ -85,7 +123,7 @@ def _load_body_model(motion, model_root):
         raise ModuleNotFoundError(
             'Real AMASS decoding requires the body-model dependencies. '
             f'Install them with: "{sys.executable}" -m pip install '
-            '-r requirements-body-model.txt, then restart the notebook kernel.'
+            '-r requirements.txt, then restart the notebook kernel.'
         ) from exc
     model_path = Path(model_root) / 'smplh' / motion['gender'] / 'model.npz'
     if not model_path.is_file():
@@ -162,7 +200,8 @@ def resample_positions(joints, source_fps, target_fps=30.):
 
 
 def root_relative(joints):
-    roots = joints[:, :1].copy()
+    """Center on joint zero: native pelvis for SMPL22, hip midpoint for common14."""
+    roots = joints[..., :1, :].copy()
     return (joints - roots).astype(np.float32), roots
 
 
@@ -179,9 +218,12 @@ def window_sequence(relative, roots, past=30, future=15, stride=5):
             'root_x': take(roots, 0, past), 'root_y': take(roots, past, future), 'starts': starts}
 
 
-def adjacency():
-    a = np.eye(len(NAMES), dtype=np.float32)
-    for u, v in EDGES:
+def adjacency(layout='smpl22'):
+    if layout not in ('smpl22', 'common14'):
+        raise ValueError('layout must be smpl22 or common14')
+    names, edges = (SMPL22, EDGES22) if layout == 'smpl22' else (NAMES, EDGES)
+    a = np.eye(len(names), dtype=np.float32)
+    for u, v in edges:
         a[u, v] = a[v, u] = 1
     inv = 1 / np.sqrt(a.sum(axis=1))
     return a * inv[:, None] * inv[None, :]
@@ -195,7 +237,7 @@ def baselines(x, future):
 
 
 def mpjpe_mm(pred, target, exclude_pelvis=True):
-    """Per-horizon error; no Procrustes fitting. Midpoints are derived landmarks."""
+    """Per-horizon error; no Procrustes fitting; optionally exclude root joint zero."""
     if exclude_pelvis:
         pred, target = pred[:, :, 1:], target[:, :, 1:]
     return np.linalg.norm(pred - target, axis=-1).mean(axis=(0, 2)) * 1000
