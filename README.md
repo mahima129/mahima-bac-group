@@ -452,69 +452,124 @@ not additional copies to commit. The canonical frozen settings are 22 joints at
 
 ### Recreate and verify on another computer
 
-1. Clone the repository and check out the agreed commit. Follow
-   [setup and source-data placement](#setup-and-source-data) with your own local
-   environment, the same 20 collections and matching model assets. Teammates do not
-   need the optional planning benchmark or manual relabeling.
-2. Run [preprocessing](#preprocess-to-22-joints-at-30-fps),
-   [catalog generation](#build-the-metadata-catalog),
-   [split import](#assign-and-audit-train--validation--test) with `--assignments
-   experiments/forecast_v1/assignments.json`, then
-   [window indexing](#create-forecasting-window-indexes) using the commands above.
-   The catalog reads `experiments/forecast_v1/person_map.csv` directly; do not create
-   another working map or replace these labels independently.
-3. Verify the finished local run against Git:
+1.Run commands from the repository root, using Bash or zsh.
 
-   ```sh
-   python -m pipeline.verify \
-     --experiment experiments/forecast_v1 \
-     --hub dataset_hub \
-     --model-root "$AMASS_MODEL_ROOT"
-   ```
+1. Get the agreed repository version
+git clone https://github.com/mahima129/mahimabacgroup.git
+cd mahimabacgroup
+Use the same agreed Git commit as the rest of the team.
 
-Verification checks reference/configuration/core-code hashes, validates the actual
-raw and processed files, compares all supplied person labels and exact assignments,
-checks model asset/provenance hashes and window settings/index membership/counts,
-and repeats the declared-ID/duplicate overlap audit. It fails on mismatches rather
-than silently treating them as a new experiment. This is a comparison workflow,
-not an importer of machine-specific directory links.
+2. Create the shared Python environment
 
-The reference preserves the identity assumption: supplied person IDs and duplicate
-files are disjoint, but actual cross-study participant independence is not verified.
-Processed byte identity across different hardware/libraries is not required; record
-and investigate numerical/environment differences before claiming byte-identical
-reproduction. The frozen core implementation and runtime pins must match, even if
-new tools or documentation are added to the repository.
+With Python 3.9 installed:
+python3.9 -m venv .venv
+source .venv/bin/activate
 
-| Split | Recordings | Person-ID groups | Windows |
-|---|---:|---:|---:|
-| Train | 11,497 | 356 | 733,962 |
-| Validation | 1,386 | 44 | 92,085 |
-| Test | 1,351 | 43 | 92,449 |
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -r requirements.txt
+Activate this environment whenever you return to the project.
 
-The achieved duration fractions are effectively 80/10/10. All 918,496 windows
-retain 22 joints; actual PyTorch batches were checked for all three splits.
+3. Place the raw data and body models locally
 
-### Load data for model training
+Use the same 20 AMASS SMPL+H collections and compatible 16-beta SMPL+H NPZ models used for the frozen experiment.
 
-```python
+The layout must be:
+data/amass/<collection>/<subject>/<recording>.npz
+
+body_models/smplh/male/model.npz
+body_models/smplh/female/model.npz
+For example, extract an archive with:
+mkdir -p data/amass
+tar -xjf "$HOME/Downloads/CMU.tar.bz2" -C data/amass
+Repeat for each collection, preserving the archive’s internal collection and subject folders.
+
+Set the model location:
+export AMASS_MODEL_ROOT="$PWD/body_models"
+If models are elsewhere, set that variable to the directory containing smplh/.
+
+4. Decode and standardize the recordings
+python -u -m pipeline.preprocess \
+  --data-root data/amass \
+  --output-root data/processed/smpl22_30fps \
+  --model-root "$AMASS_MODEL_ROOT" \
+  --exclude-list config/preprocessing_exclusions.json
+This exports 22 joints at 30 FPS. It took approximately 111 minutes on your computer; treat that as a reference, not a guaranteed runtime.
+
+Confirm the printed summary has "failed": 0. The two explicitly excluded recordings are expected.
+
+5. Generate the local manifest
+
+Use the existing frozen person map—do not create new person IDs.
+catalog_args=()
+
+for collection_dir in data/amass/*/; do
+  collection_name=$(basename "$collection_dir")
+  catalog_args+=(--raw "${collection_name}=data/amass/${collection_name}")
+  catalog_args+=(--processed "${collection_name}=data/processed/smpl22_30fps/${collection_name}")
+done
+
+python -m pipeline.generate "${catalog_args[@]}" \
+  --person-map experiments/forecast_v1/person_map.csv \
+  --exclude-list config/preprocessing_exclusions.json \
+  --hub dataset_hub
+Confirm "errors": 0 before continuing.
+
+6. Import the exact frozen split assignments
+
+The --assignments argument is essential: it imports the existing membership rather than calculating another split.
+python -m pipeline.split \
+  --hub dataset_hub \
+  --name subject_v1 \
+  --ratios 0.8 0.1 0.1 \
+  --seed 42 \
+  --assignments experiments/forecast_v1/assignments.json
+The script rechecks identity and duplicate-file separation before accepting those assignments.
+
+7. Add forecasting window counts
+python -m pipeline.windows \
+  --hub dataset_hub \
+  --split-run subject_v1 \
+  --name forecast_v1 \
+  --past 30 \
+  --future 15 \
+  --stride 5
+Windows are slices of the processed recordings. This does not create separate files containing every overlapping window.
+
+8. Verify against the frozen Git reference
+python -m pipeline.verify \
+  --hub dataset_hub \
+  --experiment experiments/forecast_v1 \
+  --model-root "$AMASS_MODEL_ROOT"
+Expect "passed": true and these totals:
+Split	Recordings	Windows
+Train	11,497	733,962
+Validation	1,386	92,085
+Test	1,351	92,449
+Total	14,234	918,496
+
+
+This validates separation for the reviewed identities and detected duplicates; the documented cross-study identity assumption still applies.
+
+9. Load the data for training
 from torch.utils.data import DataLoader
 from pipeline.windows import WindowDataset
 
-train = WindowDataset("dataset_hub", name="forecast_v1", split="train")
-val = WindowDataset("dataset_hub", name="forecast_v1", split="val")
-test = WindowDataset("dataset_hub", name="forecast_v1", split="test")
-loader = DataLoader(train, batch_size=32, shuffle=True, num_workers=0)
-batch = next(iter(loader))
-assert batch["x"].shape[1:] == (30, 22, 3)
-assert batch["y"].shape[1:] == (15, 22, 3)
-```
+train = WindowDataset("dataset_hub", split="train")
+val = WindowDataset("dataset_hub", split="val")
+test = WindowDataset("dataset_hub", split="test")
 
-Batches also include observed/future roots, recording IDs, start frames and split
-names. The dataset caches one recording per worker and copies sample slices to
-protect other samples from augmentation. Random access across compressed recordings
-can be I/O-heavy; tune loader/batch grouping for training throughput separately.
-This preparation pipeline does not fit model weights.
+loader = DataLoader(
+    train,
+    batch_size=32,
+    shuffle=True,
+    num_workers=0,
+)
+
+batch = next(iter(loader))
+print(batch["x"].shape)  # (32, 30, 22, 3)
+print(batch["y"].shape)  # (32, 15, 22, 3)
+The finished hub contains recordings.jsonl, config.json, verification.json, and links to raw/processed data. Use a fresh hub for reproduction; the scripts intentionally refuse to overwrite an already assigned experiment.
+
 
 ### Preserve the experiment in Git
 
