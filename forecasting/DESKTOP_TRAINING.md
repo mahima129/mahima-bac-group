@@ -34,8 +34,8 @@ Pick an OS environment:
 ## 2. Get the code
 
 ```sh
-git clone https://github.com/mahima129/mahimabacgroup.git
-cd mahimabacgroup
+git clone https://github.com/mahima129/mahima-bac-group.git
+cd mahima-bac-group
 git switch forecast-harness      # siMLPe + the harness; use main once merged
 ```
 
