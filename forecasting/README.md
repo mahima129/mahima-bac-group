@@ -87,3 +87,40 @@ python3 -m unittest discover -s tests -p 'test_forecasting.py'
 ```
 
 The tests build small synthetic recordings and check window counts, input and target frames, configurable lengths, the subject split, window lookup and a short training run.
+
+## 3. siMLPe forecaster
+
+[`simlpe.py`](simlpe.py) is a port of siMLPe ([Guo et al., WACV 2023](https://arxiv.org/abs/2207.01567);
+[upstream code](https://github.com/dulucas/siMLPe), MIT licence), the model chosen for the project.
+It takes a DCT of the observed frames, applies a spatial layer, 48 residual temporal layers with
+LayerNorm and no activations, a second spatial layer and the inverse DCT, and predicts offsets
+from the last observed pose. With 14 landmarks and 30 → 15 frames it has **52,284 parameters**.
+
+**Why siMLPe.** Among forecasters with public code, it has the best AMASS error that holds up
+under per-frame evaluation (BMLrub: 40.5 mm at 400 ms, 65.7 mm at 1 s), and others have reproduced it.
+STS-GCN's and MotionMixer's published AMASS numbers average error over frames and score copied
+ground-truth joints, so they are not comparable. HisRepItself is slightly worse and needs a long
+history. Newer methods with code gain under 1 mm. siMLPe is also small enough to train
+in minutes and makes no skeleton-graph assumption, so it can move to camera landmarks later.
+
+**Why it is retrained.** No AMASS checkpoint was released, and the published AMASS protocol
+differs from ours in every respect that matters for the goal: it zeroes global orientation, uses
+one mean skeleton instead of each subject's shape, drops the hips, mixes 25 and 30 fps, and trains
+on collections that appear in our frozen test split. We keep the architecture, loss, optimiser
+and schedule, and train on our 30 Hz data. For later transfer to camera or IMU landmarks, the 48
+temporal blocks depend only on the number of frames, and the two spatial layers on the number of
+joints. Keep 30 → 15 frames fixed so the temporal blocks can be frozen while new spatial
+layers are trained.
+
+| File | Purpose |
+|---|---|
+| [simlpe.py](simlpe.py) | Model, DCT, loss and learning-rate schedule |
+| [data.py](data.py) | Frame banks: windows sliced on the GPU from the frozen hub (`from_hub`, 22 joints → 14 landmarks) or from legacy window folders |
+| [train_simlpe.py](train_simlpe.py) | Training, validation checkpoint selection and per-horizon evaluation against the references |
+| [registry.py](registry.py) | Loads references and any `outputs/runs/*/model.pt` behind one `predict(x)` interface |
+| [DESKTOP_TRAINING.md](DESKTOP_TRAINING.md) | Setting up and running training on an NVIDIA GPU |
+
+```sh
+python forecasting/train_simlpe.py --windows-dir outputs/windows/MPI_HDM05_p30_f15_s5   # HDM05 check
+python forecasting/train_simlpe.py --hub dataset_hub                                    # frozen experiment
+```
