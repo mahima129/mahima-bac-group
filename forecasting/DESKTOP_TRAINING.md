@@ -1,7 +1,7 @@
 # Training siMLPe on a CUDA desktop (RTX 3070)
 
 Step-by-step setup for training [`train_simlpe.py`](train_simlpe.py) on an NVIDIA GPU. The model
-is tiny (52k parameters, under 1 GB of GPU memory with the whole training split loaded), so an
+is tiny (52k parameters; about 1 GB of GPU memory with all three splits loaded), so an
 RTX 3070 is more than enough. Most of the work is getting the data onto the machine.
 
 There are two levels:
@@ -36,7 +36,7 @@ Pick an OS environment:
 ```sh
 git clone https://github.com/mahima129/mahimabacgroup.git
 cd mahimabacgroup
-git switch simlpe-model          # or main once the branch is merged
+git switch forecast-harness      # siMLPe + the harness; use main once merged
 ```
 
 ## 3. Create the environment with CUDA PyTorch
@@ -101,7 +101,39 @@ exactly (test means 101.9 and 118.0 mm), which confirms the windows and metric a
 
 ## 4B. Frozen experiment (the real run)
 
-### Get the data
+Training reads only two things: the three hub files (`recordings.jsonl`, `config.json`,
+`verification.json`) and the processed 22-joint caches they point to, about **2.6 GB** in total.
+It does not read the raw AMASS archives or the body models; those are needed only to *create*
+the caches. Each cache is checked against its SHA-256 in `verification.json` as it loads, so a
+copied hub is still integrity-checked.
+
+### Option 1: copy a teammate's finished hub (recommended, about 2.6 GB)
+
+Whoever ran the frozen pipeline (the `forecast_v1` reference was created on 2026-11-13/14) has
+everything. Make sure you have accepted the [AMASS terms](https://amass.is.tue.mpg.de/license.html)
+yourself before taking a copy. From their machine, copy:
+
+| From the teammate | To the desktop repository |
+|---|---|
+| `dataset_hub/recordings.jsonl`, `dataset_hub/config.json`, `dataset_hub/verification.json` | `dataset_hub/` (same names) |
+| The **contents** of `data/processed/smpl22_30fps/` (one folder per collection) | `dataset_hub/processed/smpl22_30fps/` |
+
+Copy real files, not the hub's symbolic links: in their `dataset_hub/`, `processed/` and `raw/`
+are links to `data/`, and links do not survive a USB drive or a Mac/Linux → Windows copy. Skip
+`raw/`; training never opens it. The result should look like:
+
+```text
+dataset_hub/
+  recordings.jsonl
+  config.json
+  verification.json
+  processed/smpl22_30fps/ACCAD/...  CMU/...  KIT/...  (20 collection folders)
+```
+
+`python -m pipeline.verify` needs the raw files, so it cannot run on this copy; the
+teammate's verification already passed, and the per-file checksums still run during loading.
+
+### Option 2: rebuild everything from the raw downloads (about 28 GB and 2–3 hours)
 
 1. Sign in to the [AMASS download portal](https://amass.is.tue.mpg.de/download.php) and download
    the **SMPL+H** archives for these 20 collections (the exact set in
@@ -125,20 +157,25 @@ exactly (test means 101.9 and 118.0 mm), which confirms the windows and metric a
    On Windows, `tar` is built into PowerShell (`tar -xjf $HOME\Downloads\CMU.tar.bz2 -C data\amass`)
    and the variable is set with `$env:AMASS_MODEL_ROOT = "$PWD\body_models"`.
 
-**Shortcut:** if a teammate already ran preprocessing, copy their `data/amass/` **and**
-`data/processed/smpl22_30fps/` folders (external drive). The exporter reuses valid caches, so the
-~2-hour preprocessing step below finishes almost immediately. Raw files are still required
-because the catalog and verification check source hashes.
+4. Run steps 4–8 of [Recreate and verify on another computer](../README.md#recreate-and-verify-on-another-computer)
+   in the root README: preprocess, generate the catalog, import the frozen assignments
+   (the `--assignments` flag is essential), index windows, and verify. The commands are written for
+   Bash/zsh; on Windows run them in WSL2 or Git Bash, or translate the `catalog_args` loop.
+   Verification must print `"passed": true` with 733,962 / 92,085 / 92,449 train / val / test windows.
 
-### Rebuild and verify the frozen hub
-
-Run steps 4–8 of [Recreate and verify on another computer](../README.md#recreate-and-verify-on-another-computer)
-in the root README: preprocess, generate the catalog, import the frozen assignments
-(the `--assignments` flag is essential), index windows, and verify. The commands are written for
-Bash/zsh; on Windows run them in WSL2 or Git Bash, or translate the `catalog_args` loop. Verification
-must print `"passed": true` with 733,962 / 92,085 / 92,449 train / val / test windows.
+   If a teammate can share `data/amass/` and `data/processed/smpl22_30fps/`, copy both first: the
+   exporter reuses valid caches, so preprocessing finishes almost immediately.
 
 ### Train
+
+First a smoke test (a few minutes). The hub loader has only been tested against synthetic data, so
+this catches path, shape or checksum problems before the long run:
+
+```sh
+python forecasting/train_simlpe.py --hub dataset_hub --iters 200 --eval-every 100 --run-dir outputs/runs/smoke
+```
+
+Then the full run:
 
 ```sh
 python forecasting/train_simlpe.py --hub dataset_hub            # add --compile on Linux/WSL2
