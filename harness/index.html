@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast Harness</title>
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--text:#1d2733;--muted:#5d6b7a;--line:#d5dde5;--grid:#e3e8ee;
+--actual:#1d2733;--observed:#9aa6b2;--accent:#2a6fb0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161c;--panel:#1a2129;--text:#e4e9ee;
+--muted:#93a1af;--line:#2d3742;--grid:#252e38;--actual:#f1f4f7;--observed:#5d6977;--accent:#6aa8e0}}
+:root[data-theme="dark"]{--bg:#11161c;--panel:#1a2129;--text:#e4e9ee;--muted:#93a1af;--line:#2d3742;
+--grid:#252e38;--actual:#f1f4f7;--observed:#5d6977;--accent:#6aa8e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:14px;margin:0 0 8px;font-weight:600}
+.sub{color:var(--muted);margin:2px 0 14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+select,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}
+#recording{min-width:0;flex:1 1 260px;max-width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+label{color:var(--muted)}
+.models{display:flex;flex-wrap:wrap;gap:6px 14px}
+.models label{color:var(--text);display:flex;align-items:center;gap:6px;cursor:pointer}
+.chip{width:12px;height:12px;border-radius:3px;display:inline-block}
+canvas{display:block;width:100%;border-radius:8px}
+#view{height:440px;background:var(--bg);touch-action:none;cursor:grab}
+#horizonChart,#timeline{height:200px}
+#timeline{cursor:crosshair}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend span{display:flex;align-items:center;gap:5px}
+.line{width:16px;height:3px;border-radius:2px;display:inline-block}
+output{font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+#status{color:var(--muted);min-height:1.4em;margin-top:8px}
+.sliders{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}
+@media (max-width:600px){.sliders{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <div class="row" style="justify-content:space-between">
+    <h1>Forecast harness</h1>
+    <button id="theme" type="button" aria-label="Toggle colour theme">Theme</button>
+  </div>
+  <p class="sub" id="source">Loading…</p>
+
+  <section class="panel">
+    <div class="row">
+      <label for="splitFilter">Split</label>
+      <select id="splitFilter"></select>
+      <label for="recording">Recording</label>
+      <select id="recording"></select>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <span style="color:var(--muted)">Models</span>
+      <div class="models" id="models"></div>
+    </div>
+    <div class="sliders">
+      <div>
+        <label for="start">Window start <output id="startOut"></output></label>
+        <input type="range" id="start" min="0" value="0">
+      </div>
+      <div>
+        <label for="horizon">Shown horizon <output id="horizonOut"></output></label>
+        <input type="range" id="horizon" min="1" max="15" value="15">
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="play" type="button">Play</button>
+      <label>Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+      <button id="resetCam" type="button">Reset camera</button>
+    </div>
+    <div id="status" role="status"></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Pose at the shown horizon (hip-centred, Z up)</h2>
+      <canvas id="view" aria-label="3D skeletons: last observed pose, actual future pose and each model's prediction. Drag to rotate, scroll to zoom."></canvas>
+      <div class="legend" id="viewLegend"></div>
+    </section>
+    <div style="display:grid;gap:12px;align-content:start">
+      <section class="panel">
+        <h2>Error by horizon for this window</h2>
+        <canvas id="horizonChart" aria-label="MPJPE in millimetres for each future frame of the current window"></canvas>
+      </section>
+      <section class="panel">
+        <h2>Mean error across the recording</h2>
+        <canvas id="timeline" aria-label="Mean MPJPE over the 0.5 s forecast for every window start; click to jump"></canvas>
+        <div class="legend" id="timelineNote"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:12px">
+    <h2>Reported results (from each run's metrics.json, MPJPE mm)</h2>
+    <div class="scroll"><table id="metrics"></table></div>
+    <p class="sub" style="margin:8px 0 0">Errors exclude the root landmark and use no Procrustes alignment. References are computed live; learned rows come from the run's own validation/test split.</p>
+  </section>
+</main>
+<script>
+const PALETTE = ['#2a78d6', '#d0571f', '#2f9e6b', '#9156c9', '#c4951b', '#d23f86', '#1f9fb0'];
+const REF_COLORS = {zero_velocity: '#8a96a3', constant_velocity: '#b9853a'};
+const $ = id => document.getElementById(id);
+const S = {state: null, rec: null, forecast: null, errors: null, selected: new Set(), colors: {},
+           playing: false, pending: false, yaw: -0.6, pitch: 0.25, zoom: 1, floor: -1000};
+
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function setStatus(text) { $('status').textContent = text || ''; }
+async function api(path) {
+  const r = await fetch(path);
+  const body = await r.json();
+  if (!r.ok) throw new Error(body.error || r.statusText);
+  return body;
+}
+function ms(frames) { return Math.round(frames * 1000 / S.state.fps); }
+function models() { return [...S.selected].join(','); }
+
+function sizeCanvas(c) {
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, w, h];
+}
+
+// ---------- 3D view ----------
+function project(p, w, h) {
+  const [x, y, z] = p, cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
+  const xr = x * cy - y * sy, yr = x * sy + y * cy;          // rotate about Z
+  const depth = yr * cp + z * sp, up = z * cp - yr * sp;      // tilt
+  const dist = 4200 / S.zoom, f = Math.min(w, h) * 1.25;
+  const s = f / (dist + depth);
+  return [w / 2 + xr * s, h * 0.55 - up * s, depth];
+}
+function drawSkeleton(g, pose, color, width, w, h, dash) {
+  g.strokeStyle = color; g.fillStyle = color; g.lineWidth = width; g.setLineDash(dash || []);
+  g.lineCap = 'round';
+  const pts = pose.map(p => project(p, w, h));
+  for (const [a, b] of S.state.edges) {
+    g.beginPath(); g.moveTo(pts[a][0], pts[a][1]); g.lineTo(pts[b][0], pts[b][1]); g.stroke();
+  }
+  g.setLineDash([]);
+  for (const p of pts) { g.beginPath(); g.arc(p[0], p[1], width * 0.9, 0, 7); g.fill(); }
+}
+function drawView() {
+  const [g, w, h] = sizeCanvas($('view'));
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = css('--grid'); g.lineWidth = 1;
+  for (let i = -5; i <= 5; i++) {        // floor grid, 0.2 m spacing
+    const a = project([i * 200, -1000, S.floor], w, h), b = project([i * 200, 1000, S.floor], w, h);
+    const c = project([-1000, i * 200, S.floor], w, h), d = project([1000, i * 200, S.floor], w, h);
+    g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.moveTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.stroke();
+  }
+  const legend = [];
+  if (S.rec && S.forecast) {
+    const k = +$('horizon').value, start = S.forecast.start;
+    drawSkeleton(g, S.rec.relative[start + S.state.past - 1], css('--observed'), 2, w, h, [4, 4]);
+    legend.push(['Last observed', css('--observed')]);
+    for (const name of S.selected) {
+      const pred = S.forecast.predictions[name];
+      if (pred) { drawSkeleton(g, pred[k - 1], S.colors[name], 2.5, w, h); legend.push([name, S.colors[name]]); }
+    }
+    drawSkeleton(g, S.forecast.truth[k - 1], css('--actual'), 3, w, h);
+    legend.push([`Actual (+${ms(k)} ms)`, css('--actual')]);
+  }
+  $('viewLegend').innerHTML = legend.map(([n, c]) => `<span><i class="line" style="background:${c}"></i>${n}</span>`).join('');
+}
+
+// ---------- charts ----------
+function axes(g, w, h, xmax, ymax, xlabel, xticks, pad) {
+  g.strokeStyle = css('--grid'); g.fillStyle = css('--muted'); g.lineWidth = 1; g.font = '11px system-ui';
+  const step = ymax > 200 ? 100 : ymax > 80 ? 40 : ymax > 40 ? 20 : 10;
+  for (let v = 0; v <= ymax; v += step) {
+    const y = h - pad.b - v / ymax * (h - pad.t - pad.b);
+    g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke();
+    g.fillText(String(v), 4, y + 4);
+  }
+  for (const [v, label] of xticks) {
+    const x = pad.l + v / xmax * (w - pad.l - pad.r);
+    g.fillText(label, x - 10, h - 6);
+  }
+  g.fillText(xlabel, w - pad.r - g.measureText(xlabel).width, pad.t + 2);
+}
+function niceMax(values) { const m = Math.max(10, ...values); return Math.ceil(m / 20) * 20; }
+function drawHorizonChart() {
+  const [g, w, h] = sizeCanvas($('horizonChart'));
+  g.clearRect(0, 0, w, h);
+  if (!S.forecast) return;
+  const n = S.state.future, pad = {l: 34, r: 10, t: 12, b: 22};
+  const series = [...S.selected].filter(m => S.forecast.errors[m]).map(m => [m, S.forecast.errors[m]]);
+  const ymax = niceMax(series.flatMap(([, v]) => v));
+  const ticks = []; for (let k = 3; k <= n; k += 3) ticks.push([k - 1, `${ms(k)}`]);
+  axes(g, w, h, n - 1, ymax, 'ms ahead · mm', ticks, pad);
+  const X = i => pad.l + i / (n - 1) * (w - pad.l - pad.r), Y = v => h - pad.b - v / ymax * (h - pad.t - pad.b);
+  const k = +$('horizon').value - 1;
+  g.strokeStyle = css('--line'); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(k), pad.t); g.lineTo(X(k), h - pad.b); g.stroke(); g.setLineDash([]);
+  for (const [m, v] of series) {
+    g.strokeStyle = S.colors[m]; g.lineWidth = 2; g.beginPath();
+    v.forEach((e, i) => i ? g.lineTo(X(i), Y(e)) : g.moveTo(X(i), Y(e))); g.stroke();
+  }
+}
+function drawTimeline() {
+  const [g, w, h] = sizeCanvas($('timeline'));
+  g.clearRect(0, 0, w, h);
+  if (!S.errors || !S.errors.starts.length) return;
+  const starts = S.errors.starts, n = starts[starts.length - 1] || 1, pad = {l: 34, r: 10, t: 12, b: 22};
+  const series = [...S.selected].filter(m => S.errors.errors[m]).map(m => [m, S.errors.errors[m]]);
+  const ymax = niceMax(series.flatMap(([, v]) => v));
+  const secs = n / S.state.fps, every = secs > 60 ? 20 : secs > 20 ? 5 : 2, ticks = [];
+  for (let t = 0; t <= secs; t += every) ticks.push([t * S.state.fps, `${t}s`]);
+  axes(g, w, h, n, ymax, 'window start · mm', ticks, pad);
+  const X = s => pad.l + s / n * (w - pad.l - pad.r), Y = v => h - pad.b - v / ymax * (h - pad.t - pad.b);
+  for (const [m, v] of series) {
+    g.strokeStyle = S.colors[m]; g.lineWidth = 1.5; g.beginPath();
+    v.forEach((e, i) => i ? g.lineTo(X(starts[i]), Y(e)) : g.moveTo(X(starts[i]), Y(e))); g.stroke();
+  }
+  const s = +$('start').value;
+  g.strokeStyle = css('--actual'); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(s), pad.t); g.lineTo(X(s), h - pad.b); g.stroke();
+  const means = series.map(([m, v]) => `${m}: ${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)} mm`);
+  $('timelineNote').textContent = 'Recording mean over all windows — ' + means.join(' · ');
+}
+function drawAll() { drawView(); drawHorizonChart(); drawTimeline(); }
+
+// ---------- data flow ----------
+function fillRecordings() {
+  const split = $('splitFilter').value;
+  const recs = S.state.recordings.filter(r => split === 'all' || r.split === split);
+  $('recording').innerHTML = recs.map(r => `<option value="${r.id}">${r.id} · ${r.split} · ${(r.frames / S.state.fps).toFixed(1)} s</option>`).join('');
+}
+function fillModels() {
+  let i = 0;
+  for (const m of S.state.models) S.colors[m.name] = REF_COLORS[m.name] || PALETTE[i++ % PALETTE.length];
+  $('models').innerHTML = S.state.models.map(m =>
+    `<label title="${m.path || 'reference'}"><input type="checkbox" value="${m.name}" checked>` +
+    `<i class="chip" style="background:${S.colors[m.name]}"></i>${m.name}</label>`).join('');
+  S.selected = new Set(S.state.models.map(m => m.name));
+  $('models').onchange = e => {
+    e.target.checked ? S.selected.add(e.target.value) : S.selected.delete(e.target.value);
+    loadErrors(); loadForecast();
+  };
+}
+function fillMetrics() {
+  const rows = S.state.models.filter(m => m.reported && Object.keys(m.reported).length);
+  if (!rows.length) { $('metrics').innerHTML = '<tr><td>No trained runs found in outputs/runs.</td></tr>'; return; }
+  const marks = [...new Set(rows.flatMap(m => Object.values(m.reported).flatMap(r => Object.keys(r))))].sort((a, b) => a - b);
+  let html = '<tr><th>Run</th><th>Split</th><th>Trained on</th>' + marks.map(k => `<th>${k} ms</th>`).join('') + '</tr>';
+  for (const m of rows) for (const [split, r] of Object.entries(m.reported))
+    html += `<tr><td><i class="chip" style="background:${S.colors[m.name]}"></i> ${m.name}</td><td>${split}</td><td>${m.trained_on || ''}</td>` +
+            marks.map(k => `<td>${r[k] ?? ''}</td>`).join('') + '</tr>';
+  $('metrics').innerHTML = html;
+}
+async function loadRecording() {
+  const id = $('recording').value; if (!id) return;
+  setStatus('Loading recording…');
+  S.rec = await api(`/api/recording?id=${encodeURIComponent(id)}`);
+  S.floor = Math.min(...S.rec.relative.slice(0, 300).flat().map(p => p[2]));
+  $('start').max = Math.max(0, S.rec.anchors - 1); $('start').value = 0;
+  await Promise.all([loadErrors(), loadForecast()]);
+  setStatus(`${S.rec.frames} frames · ${S.rec.anchors} windows of ${S.state.past} observed + ${S.state.future} predicted frames`);
+}
+async function loadErrors() {
+  if (!S.rec || !S.selected.size) { S.errors = null; drawTimeline(); return; }
+  const stride = S.rec.anchors > 4000 ? 3 : 1;
+  S.errors = await api(`/api/errors?id=${encodeURIComponent(S.rec.id)}&models=${models()}&stride=${stride}`);
+  drawTimeline();
+}
+async function loadForecast() {
+  if (!S.rec) return;
+  const start = +$('start').value;
+  $('startOut').textContent = `${(start / S.state.fps).toFixed(2)} s (frame ${start})`;
+  S.pending = true;
+  try {
+    S.forecast = await api(`/api/forecast?id=${encodeURIComponent(S.rec.id)}&start=${start}&models=${models() || 'zero_velocity'}`);
+  } catch (e) { setStatus(e.message); }
+  S.pending = false;
+  drawAll();
+}
+function updateHorizon() { const k = +$('horizon').value; $('horizonOut').textContent = `+${k} frames (${ms(k)} ms)`; drawView(); drawHorizonChart(); }
+
+let last = 0, carry = 0;
+function tick(t) {
+  if (!S.playing) return;
+  if (last) carry += (t - last) / 1000 * S.state.fps * +$('speed').value;
+  last = t;
+  if (carry >= 1 && !S.pending) {
+    const step = Math.floor(carry); carry -= step;
+    const s = +$('start').value + step;
+    if (s > +$('start').max) { togglePlay(); return; }
+    $('start').value = s; loadForecast();
+  }
+  requestAnimationFrame(tick);
+}
+function togglePlay() {
+  S.playing = !S.playing; $('play').textContent = S.playing ? 'Pause' : 'Play';
+  last = 0; carry = 0; if (S.playing) requestAnimationFrame(tick);
+}
+
+// ---------- interaction ----------
+let drag = null;
+$('view').addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; $('view').setPointerCapture(e.pointerId); });
+$('view').addEventListener('pointermove', e => {
+  if (!drag) return;
+  S.yaw += (e.clientX - drag[0]) * 0.01;
+  S.pitch = Math.max(-1.2, Math.min(1.4, S.pitch + (e.clientY - drag[1]) * 0.01));
+  drag = [e.clientX, e.clientY]; drawView();
+});
+$('view').addEventListener('pointerup', () => { drag = null; });
+$('view').addEventListener('wheel', e => { e.preventDefault(); S.zoom = Math.max(0.4, Math.min(4, S.zoom * Math.exp(-e.deltaY * 0.001))); drawView(); }, {passive: false});
+$('timeline').addEventListener('click', e => {
+  if (!S.errors || !S.errors.starts.length) return;
+  const r = $('timeline').getBoundingClientRect(), n = S.errors.starts[S.errors.starts.length - 1] || 1;
+  const frac = (e.clientX - r.left - 34) / (r.width - 44);
+  $('start').value = Math.round(Math.max(0, Math.min(1, frac)) * n); loadForecast();
+});
+$('resetCam').onclick = () => { S.yaw = -0.6; S.pitch = 0.25; S.zoom = 1; drawView(); };
+$('start').oninput = () => loadForecast();
+$('horizon').oninput = updateHorizon;
+$('play').onclick = togglePlay;
+$('recording').onchange = () => loadRecording().catch(e => setStatus(e.message));
+$('splitFilter').onchange = () => { fillRecordings(); loadRecording().catch(e => setStatus(e.message)); };
+$('theme').onclick = () => {
+  const root = document.documentElement, dark = root.dataset.theme ? root.dataset.theme === 'dark'
+    : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('harness-theme', root.dataset.theme); } catch (_) {}
+  drawAll();
+};
+try { const t = localStorage.getItem('harness-theme'); if (t) document.documentElement.dataset.theme = t; } catch (_) {}
+window.addEventListener('resize', drawAll);
+
+(async () => {
+  try {
+    S.state = await api('/api/state');
+    $('source').textContent = `${S.state.recordings.length} recordings · ${S.state.source} · ${S.state.past} observed → ${S.state.future} predicted frames at ${S.state.fps} Hz`;
+    const splits = [...new Set(S.state.recordings.map(r => r.split))].sort();
+    $('splitFilter').innerHTML = ['all', ...splits].map(s => `<option ${s === (splits.includes('test') ? 'test' : 'all') ? 'selected' : ''}>${s}</option>`).join('');
+    $('horizon').max = S.state.future; $('horizon').value = S.state.future;
+    fillModels(); fillMetrics(); fillRecordings(); updateHorizon();
+    await loadRecording();
+  } catch (e) { setStatus('Could not load: ' + e.message); }
+})();
+</script>
+</body>
+</html>

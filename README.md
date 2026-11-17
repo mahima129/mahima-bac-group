@@ -7,6 +7,7 @@ Prepares data to train on **22 SMPL body joints at 30 FPS**.
 - [Replicating the frozen splits](#replicating-the-frozen-splits) — teammate reproduction and model input
 - [HDM05 forecasting baseline](forecasting/README.md) — Valaya’s separate 14-landmark experiment
 - [siMLPe forecaster](forecasting/README.md#3-simlpe-forecaster) — the chosen model; [desktop GPU training guide](forecasting/DESKTOP_TRAINING.md)
+- [Forecast harness](harness/README.md) — local page comparing models against actual motion
 
 ```text
 pipeline/                    Complete data workflow:
@@ -17,6 +18,8 @@ pipeline/                    Complete data workflow:
   split.py                   Identity-aware splits, audits and statistics
   windows.py                 Window indexes and training dataset loader
   verify.py                  Frozen-experiment verification
+forecasting/                 Forecasters: siMLPe (chosen model), HDM05 baseline, training
+harness/                     Local forecast harness: server and comparison page
 config/                      Versioned preprocessing exclusions
 experiments/forecast_v1/      Git reference: settings, person map, assignments, fingerprints
 notebooks/                   Interactive 22-joint exploration
