@@ -124,3 +124,20 @@ layers are trained.
 python forecasting/train_simlpe.py --windows-dir outputs/windows/MPI_HDM05_p30_f15_s5   # HDM05 check
 python forecasting/train_simlpe.py --hub dataset_hub                                    # frozen experiment
 ```
+
+### HDM05 check (same windows and split as the residual MLP)
+
+20,000 iterations on an RTX 3070 (11 minutes, 33 ms per iteration), best validation at iteration
+18,000. Test is subject `tr`, which neither model saw in training. MPJPE in mm:
+
+| Test (`tr`, 12,942 windows) | 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | Mean |
+|---|---|---|---|---|---|---|
+| Zero velocity | 47.1 | 87.8 | 120.2 | 144.4 | 161.2 | 101.9 |
+| Constant velocity | 24.2 | 72.2 | 131.6 | 194.7 | 256.5 | 118.0 |
+| Residual MLP (3.0 M parameters) | 22.0 | 48.1 | 73.7 | 96.0 | 115.3 | 63.3 |
+| **siMLPe (52 k parameters)** | **12.7** | **34.2** | **56.6** | **77.0** | **94.9** | **48.6** |
+
+siMLPe lowers mean test error by 23% compared with the residual MLP, with about 1/58 of the
+parameters, and is ahead at every horizon. The reference rows match the baseline run exactly, so
+the windows and metric are identical. This is one seed on a four-person dataset; the frozen
+experiment is the real benchmark.
