@@ -101,6 +101,11 @@ exactly (test means 101.9 and 118.0 mm), which confirms the windows and metric a
 
 ## 4B. Frozen experiment (the real run)
 
+**The model is trained on 14 landmarks.** The team's frozen data is stored as 22 SMPL joints, and
+`train_simlpe.py` converts every recording to the 14 landmarks (12 limb joints plus hip and
+shoulder midpoints, via `common14_view`) as it loads. Nothing has to be converted by hand, and the
+model never sees the other 8 joints.
+
 Training reads only two things: the three hub files (`recordings.jsonl`, `config.json`,
 `verification.json`) and the processed 22-joint caches they point to, about **2.6 GB** in total.
 It does not read the raw AMASS archives or the body models; those are needed only to *create*
@@ -201,7 +206,7 @@ Useful options:
 | `--compile` | `torch.compile` the training step (Linux/WSL2 only) |
 | `--seed 1 --run-dir outputs/runs/simlpe_seed1` | Repeat with another seed; report the spread across seeds |
 | `--train-stride 1` | Train on every start frame (5x more training windows); validation and test keep the frozen stride 5 |
-| `--layout smpl22` | Train on all 22 SMPL joints instead of the 14 landmarks |
+| `--layout smpl22` | Experiment only: train on all 22 SMPL joints instead of the project's 14 landmarks |
 | `--data-device cpu` | Keep the frame bank in system RAM if the GPU runs out of memory (slower) |
 | `--iters 20000 --eval-every 1000` | A shorter run for quick experiments |
 
