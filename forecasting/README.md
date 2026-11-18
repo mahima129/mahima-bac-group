@@ -141,3 +141,29 @@ siMLPe lowers mean test error by 23% compared with the residual MLP, with about 
 parameters, and is ahead at every horizon. The reference rows match the baseline run exactly, so
 the windows and metric are identical. This is one seed on a four-person dataset; the frozen
 experiment is the real benchmark.
+
+### Frozen experiment (the benchmark)
+
+Trained on the team's frozen split: 733,962 training windows from 20 AMASS collections, projected
+from 22 SMPL joints to the 14 landmarks on load. Upstream schedule: 115,000 iterations, batch 256,
+learning-rate drop at 100,000. About 70 minutes of compute on an RTX 3070. The best validation
+checkpoint was the final one, iteration 115,000. Run on 2026-11-17, seed 0. MPJPE in mm:
+
+| Validation (92,085 windows) | 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | Mean |
+|---|---|---|---|---|---|---|
+| Zero velocity | 29.5 | 55.0 | 75.4 | 91.2 | 102.8 | 64.2 |
+| Constant velocity | 15.8 | 45.3 | 81.6 | 120.5 | 159.8 | 73.5 |
+| **siMLPe** | **8.3** | **20.5** | **32.7** | **44.1** | **54.5** | **28.3** |
+
+| Test (92,449 windows) | 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | Mean |
+|---|---|---|---|---|---|---|
+| Zero velocity | 33.4 | 62.2 | 85.5 | 103.5 | 116.9 | 72.8 |
+| Constant velocity | 17.7 | 51.4 | 92.9 | 137.2 | 181.7 | 83.5 |
+| **siMLPe** | **9.2** | **23.3** | **37.9** | **51.5** | **63.9** | **32.8** |
+
+- siMLPe lowers mean test error by 55% compared with zero velocity, and is ahead at every horizon.
+- Validation improved from 29.6 to 28.4 mm right after the learning-rate drop and was still at its
+  best at the last check, so a longer low-learning-rate phase may help further.
+- These numbers are not comparable to the paper's AMASS results (40.5 mm at 400 ms): that protocol
+  uses 18 joints, zeroed orientation, a mean skeleton and a different split.
+- Single seed; repeat with `--seed` to report a spread.
