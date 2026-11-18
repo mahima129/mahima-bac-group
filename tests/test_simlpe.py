@@ -141,6 +141,16 @@ class SiMLPeTrainingTests(unittest.TestCase):
                 forecaster.predict(np.zeros((3, 9, 14, 3)))
             found = discover(root / 'runs')
             self.assertEqual(list(found), ['zero_velocity', 'constant_velocity', 'tiny'])
+            # Several roots: earlier roots win name clashes, other runs are added.
+            (root / 'committed' / 'tiny').mkdir(parents=True)
+            (root / 'committed' / 'tiny' / 'model.pt').write_bytes(
+                (root / 'runs' / 'tiny' / 'model.pt').read_bytes())
+            (root / 'runs' / 'other').mkdir()
+            (root / 'runs' / 'other' / 'model.pt').write_bytes(
+                (root / 'runs' / 'tiny' / 'model.pt').read_bytes())
+            found = discover([root / 'committed', root / 'runs'])
+            self.assertEqual(list(found), ['zero_velocity', 'constant_velocity', 'tiny', 'other'])
+            self.assertIn('committed', found['tiny'].path)
             cv = found['constant_velocity'].predict(np.arange(10, dtype=np.float32).reshape(1, 10, 1, 1)
                                                     .repeat(14, 2).repeat(3, 3), future=3)
             np.testing.assert_allclose(cv[0, :, 0, 0], [10, 11, 12])

@@ -17,6 +17,8 @@ pipeline/                    Complete data workflow:
   split.py                   Identity-aware splits, audits and statistics
   windows.py                 Window indexes and training dataset loader
   verify.py                  Frozen-experiment verification
+forecasting/                 Forecasters: siMLPe (chosen model), HDM05 baseline, training
+models/                      Committed trained checkpoints (simlpe_frozen_v1)
 config/                      Versioned preprocessing exclusions
 experiments/forecast_v1/      Git reference: settings, person map, assignments, fingerprints
 notebooks/                   Interactive 22-joint exploration

@@ -3,7 +3,8 @@
 `Forecaster.predict(x)` maps root-relative windows (N, past, joints, 3) in meters to
 (N, future, joints, 3). Trained runs are discovered as `<runs root>/<name>/model.pt`; the
 architecture is read from the checkpoint (siMLPe stores `architecture`, the residual MLP
-baseline does not).
+baseline does not). Committed checkpoints live in `models/<name>/model.pt`; local runs in
+`outputs/runs/<name>/model.pt`. Both are searched by default.
 """
 from dataclasses import dataclass, field
 import json
@@ -17,6 +18,8 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 DEFAULT_RUNS = REPO / 'outputs' / 'runs'
+COMMITTED_MODELS = REPO / 'models'
+DEFAULT_ROOTS = (COMMITTED_MODELS, DEFAULT_RUNS)
 
 
 @dataclass
@@ -93,17 +96,25 @@ def load_checkpoint(path, device='cpu', name=None):
                       _torch_fn(model, device), str(path), metrics)
 
 
-def discover(runs_root=DEFAULT_RUNS, device='cpu', include_references=True):
-    """References first, then every loadable `<runs_root>/*/model.pt`, keyed by name."""
+def discover(roots=DEFAULT_ROOTS, device='cpu', include_references=True):
+    """References first, then every loadable `<root>/*/model.pt` for each root, keyed by name.
+
+    `roots` is one folder or a sequence of folders; earlier roots win a name clash.
+    """
+    roots = [roots] if isinstance(roots, (str, Path)) else list(roots)
     found = {}
     if include_references:
         for forecaster in (zero_velocity(), constant_velocity()):
             found[forecaster.name] = forecaster
-    for path in sorted(Path(runs_root).glob('*/model.pt')):
-        try:
-            forecaster = load_checkpoint(path, device)
-        except Exception as exc:  # an unreadable run should not hide the others
-            print(f'Skipping {path}: {exc}', file=sys.stderr)
-            continue
-        found[forecaster.name] = forecaster
+    for root in roots:
+        for path in sorted(Path(root).glob('*/model.pt')):
+            if path.parent.name in found:
+                print(f'Skipping {path}: a model named {path.parent.name} is already loaded', file=sys.stderr)
+                continue
+            try:
+                forecaster = load_checkpoint(path, device)
+            except Exception as exc:  # an unreadable run should not hide the others
+                print(f'Skipping {path}: {exc}', file=sys.stderr)
+                continue
+            found[forecaster.name] = forecaster
     return found
