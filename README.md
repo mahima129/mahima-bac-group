@@ -20,6 +20,7 @@ pipeline/                    Complete data workflow:
   verify.py                  Frozen-experiment verification
 forecasting/                 Forecasters: siMLPe (chosen model), HDM05 baseline, training
 harness/                     Local forecast harness: server and comparison page
+models/                      Committed trained checkpoints (simlpe_frozen_v1)
 config/                      Versioned preprocessing exclusions
 experiments/forecast_v1/      Git reference: settings, person map, assignments, fingerprints
 notebooks/                   Interactive 22-joint exploration

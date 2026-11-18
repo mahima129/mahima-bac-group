@@ -10,8 +10,21 @@ python -m harness.server                                  # HDM05 14-landmark ca
 python -m harness.server --hub dataset_hub --split test   # frozen experiment, 22 joints projected to 14
 ```
 
-Then open <http://127.0.0.1:8765>. Options: `--runs` (folder of trained runs, default
-`outputs/runs`), `--device` (`cpu`, `cuda` or `mps` for model inference), `--port`.
+Then open <http://127.0.0.1:8765>. Options: `--runs` (folder of trained runs, repeatable; default
+`models/` then `outputs/runs/`), `--device` (`cpu`, `cuda` or `mps` for model inference), `--port`.
+
+## Demonstration with the trained model
+
+The trained siMLPe checkpoint is committed at [`models/simlpe_frozen_v1`](../models/README.md) and
+loads automatically, so a fresh clone needs no training. Only the motion data has to be local.
+
+| Machine has | Command | What you see |
+|---|---|---|
+| The frozen hub (`dataset_hub/`) | `python -m harness.server --hub dataset_hub --split test` | **The fair demo:** `simlpe_frozen_v1` on the 1,351 test recordings of people it never trained on, next to the references |
+| Only the HDM05 caches | `python -m harness.server` | Works, but every HDM05 recording is in the frozen *training* split, so it shows `simlpe_frozen_v1` on motion it has seen. The `tr` "test" label refers to the HDM05-only baseline experiment. |
+
+Good recordings to start with: pick the `test` split, then click high points on the
+"Mean error across the recording" chart to jump to the hardest windows.
 
 ## What it shows
 
@@ -30,7 +43,8 @@ the model expects the body to be at the chosen horizon while the recording plays
 | Model | Source |
 |---|---|
 | `zero_velocity`, `constant_velocity` | Built-in references |
-| Every `outputs/runs/<name>/model.pt` | Trained runs: siMLPe (`forecasting/train_simlpe.py`) or the residual MLP (`forecasting/train_baseline.py`). Runs trained elsewhere (e.g. on the GPU desktop) work after copying their folder into `outputs/runs/`. |
+| `simlpe_frozen_v1` (`models/simlpe_frozen_v1/model.pt`) | The committed siMLPe trained on the frozen split; 32.8 mm mean test MPJPE |
+| Every `outputs/runs/<name>/model.pt` | Local runs: siMLPe (`forecasting/train_simlpe.py`) or the residual MLP (`forecasting/train_baseline.py`). Runs trained elsewhere (e.g. on the GPU desktop) work after copying their folder into `outputs/runs/`. |
 
 Only models with 30 observed frames and 14 landmarks are loaded; others are skipped with a
 message. Errors exclude the root landmark and use no Procrustes alignment, matching the training

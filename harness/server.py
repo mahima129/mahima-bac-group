@@ -5,7 +5,8 @@
 
 Serves one page at http://127.0.0.1:8765 and a small JSON API. Everything stays on this
 machine: motion is read from local caches and nothing is uploaded. Forecasters are the
-zero/constant-velocity references plus every `outputs/runs/*/model.pt` (siMLPe or residual MLP).
+zero/constant-velocity references, the committed checkpoints in `models/*/model.pt` (the trained
+siMLPe, `simlpe_frozen_v1`) and every local run in `outputs/runs/*/model.pt`.
 """
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -21,7 +22,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 from pipeline.motion import EDGES, NAMES  # noqa: E402
-from forecasting.registry import DEFAULT_RUNS, discover  # noqa: E402
+from forecasting.registry import DEFAULT_ROOTS, discover  # noqa: E402
 
 PAGE = Path(__file__).with_name('index.html')
 FPS = 30
@@ -209,14 +210,15 @@ def main(argv=None):
     parser.add_argument('--hub', type=Path, default=None, help='Use the frozen experiment hub instead')
     parser.add_argument('--hub-name', default='forecast_v1')
     parser.add_argument('--split', default='test', choices=('train', 'val', 'test'))
-    parser.add_argument('--runs', type=Path, default=DEFAULT_RUNS, help='Folder of <run>/model.pt')
+    parser.add_argument('--runs', type=Path, action='append', default=None,
+                        help='Folder of <run>/model.pt; repeatable (default: models/ then outputs/runs/)')
     parser.add_argument('--device', default='cpu')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
     args = parser.parse_args(argv)
 
     source = HubSource(args.hub, args.split, args.hub_name) if args.hub else Common14Source(args.common14_dir)
-    forecasters = discover(args.runs, args.device)
+    forecasters = discover(args.runs or DEFAULT_ROOTS, args.device)
     incompatible = [n for n, f in forecasters.items()
                     if (f.past not in (None, PAST)) or (f.joints not in (None, len(NAMES)))]
     for name in incompatible:
