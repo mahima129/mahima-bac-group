@@ -26,6 +26,40 @@ loads automatically, so a fresh clone needs no training. Only the motion data ha
 Good recordings to start with: pick the `test` split, then click high points on the
 "Mean error across the recording" chart to jump to the hardest windows.
 
+## AMASS body overlay
+
+Enable **AMASS body** in the player’s upper-left corner, beside Reset camera to layer the actual SMPL+H surface under
+all skeletons at the selected future frame. Scrubbing and the horizon control update
+both together; the existing rotate/zoom controls apply to the body too. The overlay
+is the actual body, not a mesh reconstructed from the model's 14-joint prediction.
+
+It requires the original AMASS motion and compatible body models locally:
+
+```sh
+python -m harness.server --hub dataset_hub --split test \
+  --model-root /path/to/body_models
+```
+
+`AMASS_MODEL_ROOT` also sets the model directory. The default raw location is
+`dataset_hub/raw/` (or `data/amass/` in HDM05 mode); use `--raw-root` to override it.
+Processed-only installations keep the skeleton UI, with a disabled body toggle and
+an explanation. Frames are decoded on demand and cached in memory; no mesh files,
+reports, or logs are generated. First-time body frames can load more slowly than
+skeleton playback.
+
+The surface uses the original frame at the processed timestamp, centred on the
+source hip midpoint in metres before converting to display millimetres. It is
+unfiltered; the processed skeleton's causal filtering can produce slight offsets
+in fast motion. Forecast inputs, predictions and error calculations are unchanged.
+
+## Dashboard controls
+
+Model buttons in the player's upper-right corner show or hide each prediction.
+The bottom scrubber seeks the window start; the triangle/pause control starts and
+stops playback. Open the gear menu for playback speed. Prediction horizon remains
+above the player, beside the recording selector. The interface uses light gray,
+charcoal, deep red and muted blue, with system fonts and no external images.
+
 ## What it shows
 
 | Panel | Contents |
@@ -67,5 +101,22 @@ Motion data and runs stay local and Git-ignored.
 |---|---|
 | `GET /api/state` | Source, layout (names, edges), models with reported metrics, recordings |
 | `GET /api/recording?id=` | Root-relative frames and roots in millimetres |
+| `GET /api/body?id=&frame=` | Actual hip-centred source mesh for a processed frame (millimetres) |
 | `GET /api/forecast?id=&start=&models=a,b` | Actual future, each model's prediction and per-frame error for the window starting at `start` |
 | `GET /api/errors?id=&models=a,b&stride=1` | Mean error for every window start, and the recording's mean error per horizon |
+
+## Sensor dropout prototype
+
+Open **Prototype** in the dashboard header (or `/prototype`). Select a recording,
+reading A and a gap of 1–14 missing frames, then click **Simulate dropout**. Reading
+B is the first returning pose. Play or scrub the avatar to compare the recovered
+bridge, the original model forecast, holding the last pose, and hidden actual motion.
+
+The page requires `models/simlpe_frozen_v1/model.pt`. Inference uses exactly 30 real
+frames ending at A; neither B nor hidden gap frames enter the model. The original
+forecast is causal. The recovered bridge is retrospective: it applies a smooth
+endpoint correction when B arrives. Scores cover missing frames only, exclude the
+root, and are computed against held-out recording frames for demonstration. This
+is a recorded console-sensor scenario, not a hardware integration or a trained
+bidirectional interpolation model. The representation is hip-centred common14;
+room translation and mesh reconstruction are outside this prototype.

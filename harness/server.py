@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 import argparse
 import json
+import os
 import sys
 
 import numpy as np
@@ -89,8 +90,9 @@ class HubSource:
 
 
 class Harness:
-    def __init__(self, source, forecasters):
+    def __init__(self, source, forecasters, body_overlay=None):
         self.source, self.forecasters = source, forecasters
+        self.body_overlay = body_overlay
         self._cache = {}
 
     def _recording(self, rid):
@@ -127,7 +129,8 @@ class Harness:
     def recording(self, rid):
         relative, roots = self._recording(rid)
         return dict(id=rid, frames=len(relative), relative=np.round(relative * 1000).astype(int).tolist(),
-                    roots=np.round(roots * 1000).astype(int).tolist(), anchors=max(0, len(relative) - PAST - FUTURE + 1))
+                    roots=np.round(roots * 1000).astype(int).tolist(),
+                    body=self.body_overlay.status(rid) if self.body_overlay else dict(available=False, reason='Body preview is not configured.'), anchors=max(0, len(relative) - PAST - FUTURE + 1))
 
     def _windows(self, relative, starts):
         idx = starts[:, None] + np.arange(PAST + FUTURE)
@@ -187,17 +190,28 @@ def make_handler(harness):
             try:
                 if url.path in ('/', '/index.html'):
                     return self._send(HTTPStatus.OK, PAGE.read_bytes(), 'text/html; charset=utf-8')
-                if url.path == '/api/state':
+                if url.path in ('/fonts', '/font-preview.html'):
+                    return self._send(HTTPStatus.OK, PAGE.with_name('font-preview.html').read_bytes(), 'text/html; charset=utf-8')
+                if url.path in ('/prototype', '/prototype.html'):
+                    return self._send(HTTPStatus.OK, PAGE.with_name('prototype.html').read_bytes(), 'text/html; charset=utf-8')
+                if url.path == '/api/prototype':
+                    from harness.prototype import simulate
+                    body = simulate(harness, q['id'], int(q.get('start', 0)), int(q.get('gap', 8)))
+                elif url.path == '/api/state':
                     body = harness.state()
                 elif url.path == '/api/recording':
                     body = harness.recording(q['id'])
+                elif url.path == '/api/body':
+                    if harness.body_overlay is None:
+                        raise ValueError('Body preview is not configured')
+                    body = harness.body_overlay.frame(q['id'], int(q.get('frame', 0)))
                 elif url.path == '/api/forecast':
                     body = harness.forecast(q['id'], int(q.get('start', 0)), models)
                 elif url.path == '/api/errors':
                     body = harness.errors(q['id'], models, int(q.get('stride', 1)))
                 else:
                     return self._send(HTTPStatus.NOT_FOUND, json.dumps(dict(error='not found')), 'application/json')
-            except (KeyError, ValueError) as exc:
+            except (KeyError, ValueError, OSError, RuntimeError, ImportError) as exc:
                 return self._send(HTTPStatus.BAD_REQUEST, json.dumps(dict(error=str(exc))), 'application/json')
             self._send(HTTPStatus.OK, json.dumps(body), 'application/json')
     return Handler
@@ -212,6 +226,9 @@ def main(argv=None):
     parser.add_argument('--split', default='test', choices=('train', 'val', 'test'))
     parser.add_argument('--runs', type=Path, action='append', default=None,
                         help='Folder of <run>/model.pt; repeatable (default: models/ then outputs/runs/)')
+    parser.add_argument('--raw-root', type=Path, help='Original AMASS collection root; default: <hub>/raw or data/amass')
+    parser.add_argument('--model-root', type=Path, default=Path(os.environ.get('AMASS_MODEL_ROOT', REPO / 'body_models')),
+                        help='Directory containing compatible smplh body models (or AMASS_MODEL_ROOT)')
     parser.add_argument('--device', default='cpu')
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8765)
@@ -224,7 +241,9 @@ def main(argv=None):
     for name in incompatible:
         print(f'Skipping {name}: not a {PAST}-frame, {len(NAMES)}-landmark model', file=sys.stderr)
         forecasters.pop(name)
-    harness = Harness(source, forecasters)
+    from harness.body import BodyOverlay
+    raw_root = args.raw_root or (Path(args.hub) / 'raw' if args.hub else REPO / 'data/amass')
+    harness = Harness(source, forecasters, BodyOverlay(source, raw_root, args.model_root))
     server = ThreadingHTTPServer((args.host, args.port), make_handler(harness))
     print(f'{len(source.items)} recordings from {source.description}')
     print(f'Models: {", ".join(forecasters)}')

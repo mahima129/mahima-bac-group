@@ -1,6 +1,6 @@
-.venv/
+.venv
 data/
-body_models/
+body_models
 outputs/
 __pycache__/
 .ipynb_checkpoints/

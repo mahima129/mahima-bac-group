@@ -68,6 +68,17 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.harness.forecast(rid, 0, ['missing_model'])
 
+    def test_body_metadata_and_optional_endpoint(self):
+        from unittest.mock import Mock
+        rid = next(iter(self.source.items))
+        body = Mock()
+        body.status.return_value = dict(available=True, reason='Actual body')
+        self.harness.body_overlay = body
+        self.assertTrue(self.harness.recording(rid)['body']['available'])
+        body.status.assert_called_once_with(rid)
+        self.harness.body_overlay = None
+        self.assertFalse(self.harness.recording(rid)['body']['available'])
+
     def test_http_endpoints(self):
         from http.server import ThreadingHTTPServer
         from harness.server import make_handler
@@ -77,18 +88,103 @@ class HarnessTests(unittest.TestCase):
         base = f'http://127.0.0.1:{server.server_address[1]}'
         try:
             with urllib.request.urlopen(base + '/') as r:
-                self.assertIn(b'Forecast Harness', r.read())
+                page = r.read()
+                self.assertIn(b'Forecast Harness', page)
+                self.assertIn(b'href="/prototype"', page)
+            with urllib.request.urlopen(base + '/prototype') as r:
+                self.assertIn(b'Sensor dropout prototype', r.read())
             with urllib.request.urlopen(base + '/api/state') as r:
                 state = json.load(r)
             rid = state['recordings'][0]['id']
             with urllib.request.urlopen(f'{base}/api/forecast?id={rid}&start=0&models=zero_velocity') as r:
                 self.assertEqual(len(json.load(r)['truth']), 15)
+            with self.assertRaises(urllib.error.HTTPError) as missing_body:
+                urllib.request.urlopen(f'{base}/api/body?id={rid}&frame=44')
+            self.assertEqual(missing_body.exception.code, 400)
+            from unittest.mock import Mock
+            self.harness.body_overlay = Mock()
+            self.harness.body_overlay.frame.return_value = dict(id=rid, frame=44, vertices=[[0, 0, 0]], faces=[])
+            with urllib.request.urlopen(f'{base}/api/body?id={rid}&frame=44') as r:
+                self.assertEqual(json.load(r)['frame'], 44)
+            self.harness.body_overlay.frame.assert_called_once_with(rid, 44)
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 urllib.request.urlopen(base + '/api/recording?id=nope')
             self.assertEqual(caught.exception.code, 400)
         finally:
             server.shutdown()
             server.server_close()
+
+
+class PrototypeTests(unittest.TestCase):
+    def test_real_history_only_and_endpoint_reconciliation(self):
+        from types import SimpleNamespace
+        from harness.prototype import simulate, MODEL
+        captured = []
+        poses = np.arange(90 * 14 * 3, dtype=np.float32).reshape(90, 14, 3) / 1000
+        poses[:, 0] = 0
+        def predict(x, future):
+            captured.append(x.copy())
+            return np.repeat(x[:, -1:], future, axis=1)
+        harness = SimpleNamespace(forecasters={MODEL: SimpleNamespace(kind='simlpe', predict=predict)},
+                                  _recording=lambda rid: (poses, None))
+        result = simulate(harness, 'demo', start=3, gap=8)
+        self.assertEqual(captured[0].shape, (1, 30, 14, 3))
+        np.testing.assert_array_equal(captured[0][0], poses[3:33])
+        self.assertEqual((result['reading_a_frame'], result['reading_b_frame']), (32, 41))
+        np.testing.assert_array_equal(result['bridge'][0], result['reading_a'])
+        np.testing.assert_array_equal(result['bridge'][-1], result['reading_b'])
+        original = result['forecast']
+        poses[41] += 10  # Returning reading may change the bridge, never causal prediction.
+        changed = simulate(harness, 'demo', start=3, gap=8)
+        self.assertEqual(changed['forecast'], original)
+        self.assertNotEqual(changed['bridge'], result['bridge'])
+        for gap in (0, 15, -1):
+            with self.assertRaises(ValueError): simulate(harness, 'demo', gap=gap)
+        with self.assertRaises(ValueError): simulate(harness, 'demo', start=80)
+        harness.forecasters.clear()
+        with self.assertRaises(ValueError): simulate(harness, 'demo')
+
+
+class BodyOverlayTests(unittest.TestCase):
+    def test_timestamp_selection_centering_cache_and_missing_assets(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from harness.body import BodyOverlay
+        from pipeline.generate import checksum
+        import torch
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = root / 'raw/Demo/S1/walk_poses.npz'
+            raw.parent.mkdir(parents=True)
+            np.savez(raw, poses=np.zeros((240, 156)), trans=np.zeros((240, 3)),
+                     betas=np.zeros(16), gender=np.array('male'), mocap_framerate=np.array(120.))
+            model = root / 'models/smplh/male/model.npz'
+            model.parent.mkdir(parents=True)
+            model.write_bytes(b'test model')
+            cache = root / 'processed.npz'
+            np.savez(cache, timestamps_s=np.arange(45) / 30 + .5,
+                     metadata_json=np.array(json.dumps(dict(source='Demo/S1/walk_poses.npz',
+                         source_sha256=checksum(raw), model_sha256=checksum(model), gender='male'))))
+            source = SimpleNamespace(items={'demo': dict(path=cache)})
+            overlay = BodyOverlay(source, root / 'raw', root / 'models')
+            self.assertTrue(overlay.status('demo')['available'])
+            calls = []
+            class Model:
+                f = torch.tensor([[0, 1, 2]])
+                def __call__(self, **kwargs):
+                    calls.append(kwargs)
+                    return SimpleNamespace(v=torch.tensor([[[2., 3., 4.], [3., 3., 4.], [2., 4., 4.]]]),
+                                           Jtr=torch.tensor([[[0., 0., 0.], [1., 2., 3.], [3., 4., 5.]]]))
+            with patch('harness.body._load_body_model', return_value=Model()):
+                frame = overlay.frame('demo', 30)
+                self.assertEqual(frame['source_frame'], 180)  # 0.5 s startup + 1 s shown frame.
+                np.testing.assert_array_equal(frame['vertices'][0], [0, 0, 0])
+                self.assertIs(overlay.frame('demo', 30), frame)
+                self.assertEqual(len(calls), 1)
+                for invalid in (-1, 45):
+                    with self.assertRaises(ValueError): overlay.frame('demo', invalid)
+            raw.unlink()
+            self.assertFalse(overlay.status('demo')['available'])
 
 
 if __name__ == '__main__':
