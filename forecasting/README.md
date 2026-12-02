@@ -87,3 +87,83 @@ python3 -m unittest discover -s tests -p 'test_forecasting.py'
 ```
 
 The tests build small synthetic recordings and check window counts, input and target frames, configurable lengths, the subject split, window lookup and a short training run.
+
+## 3. siMLPe forecaster
+
+[`simlpe.py`](simlpe.py) is a port of siMLPe ([Guo et al., WACV 2023](https://arxiv.org/abs/2207.01567);
+[upstream code](https://github.com/dulucas/siMLPe), MIT licence), the model chosen for the project.
+It takes a DCT of the observed frames, applies a spatial layer, 48 residual temporal layers with
+LayerNorm and no activations, a second spatial layer and the inverse DCT, and predicts offsets
+from the last observed pose. With 14 landmarks and 30 → 15 frames it has **52,284 parameters**.
+
+**Why siMLPe.** Among forecasters with public code, it has the best AMASS error that holds up
+under per-frame evaluation (BMLrub: 40.5 mm at 400 ms, 65.7 mm at 1 s), and others have reproduced it.
+STS-GCN's and MotionMixer's published AMASS numbers average error over frames and score copied
+ground-truth joints, so they are not comparable. HisRepItself is slightly worse and needs a long
+history. Newer methods with code gain under 1 mm. siMLPe is also small enough to train
+in minutes and makes no skeleton-graph assumption, so it can move to camera landmarks later.
+
+**Why it is retrained.** No AMASS checkpoint was released, and the published AMASS protocol
+differs from ours in every respect that matters for the goal: it zeroes global orientation, uses
+one mean skeleton instead of each subject's shape, drops the hips, mixes 25 and 30 fps, and trains
+on collections that appear in our frozen test split. We keep the architecture, loss, optimiser
+and schedule, and train on our 30 Hz data. For later transfer to camera or IMU landmarks, the 48
+temporal blocks depend only on the number of frames, and the two spatial layers on the number of
+joints. Keep 30 → 15 frames fixed so the temporal blocks can be frozen while new spatial
+layers are trained.
+
+| File | Purpose |
+|---|---|
+| [simlpe.py](simlpe.py) | Model, DCT, loss and learning-rate schedule |
+| [data.py](data.py) | Frame banks: windows sliced on the GPU from the frozen hub (`from_hub`, 22 joints → 14 landmarks) or from legacy window folders |
+| [train_simlpe.py](train_simlpe.py) | Training, validation checkpoint selection and per-horizon evaluation against the references |
+| [registry.py](registry.py) | Loads references and any `outputs/runs/*/model.pt` behind one `predict(x)` interface |
+| [DESKTOP_TRAINING.md](DESKTOP_TRAINING.md) | Setting up and running training on an NVIDIA GPU |
+
+```sh
+python forecasting/train_simlpe.py --windows-dir outputs/windows/MPI_HDM05_p30_f15_s5   # HDM05 check
+python forecasting/train_simlpe.py --hub dataset_hub                                    # frozen experiment
+```
+
+### HDM05 check (same windows and split as the residual MLP)
+
+20,000 iterations on an RTX 3070 (11 minutes, 33 ms per iteration), best validation at iteration
+18,000. Test is subject `tr`, which neither model saw in training. MPJPE in mm:
+
+| Test (`tr`, 12,942 windows) | 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | Mean |
+|---|---|---|---|---|---|---|
+| Zero velocity | 47.1 | 87.8 | 120.2 | 144.4 | 161.2 | 101.9 |
+| Constant velocity | 24.2 | 72.2 | 131.6 | 194.7 | 256.5 | 118.0 |
+| Residual MLP (3.0 M parameters) | 22.0 | 48.1 | 73.7 | 96.0 | 115.3 | 63.3 |
+| **siMLPe (52 k parameters)** | **12.7** | **34.2** | **56.6** | **77.0** | **94.9** | **48.6** |
+
+siMLPe lowers mean test error by 23% compared with the residual MLP, with about 1/58 of the
+parameters, and is ahead at every horizon. The reference rows match the baseline run exactly, so
+the windows and metric are identical. This is one seed on a four-person dataset; the frozen
+experiment is the real benchmark.
+
+### Frozen experiment (the benchmark)
+
+Trained on the team's frozen split: 733,962 training windows from 20 AMASS collections, projected
+from 22 SMPL joints to the 14 landmarks on load. Upstream schedule: 115,000 iterations, batch 256,
+learning-rate drop at 100,000. About 70 minutes of compute on an RTX 3070. The best validation
+checkpoint was the final one, iteration 115,000. Run on 2026-11-17, seed 0. MPJPE in mm:
+
+| Validation (92,085 windows) | 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | Mean |
+|---|---|---|---|---|---|---|
+| Zero velocity | 29.5 | 55.0 | 75.4 | 91.2 | 102.8 | 64.2 |
+| Constant velocity | 15.8 | 45.3 | 81.6 | 120.5 | 159.8 | 73.5 |
+| **siMLPe** | **8.3** | **20.5** | **32.7** | **44.1** | **54.5** | **28.3** |
+
+| Test (92,449 windows) | 100 ms | 200 ms | 300 ms | 400 ms | 500 ms | Mean |
+|---|---|---|---|---|---|---|
+| Zero velocity | 33.4 | 62.2 | 85.5 | 103.5 | 116.9 | 72.8 |
+| Constant velocity | 17.7 | 51.4 | 92.9 | 137.2 | 181.7 | 83.5 |
+| **siMLPe** | **9.2** | **23.3** | **37.9** | **51.5** | **63.9** | **32.8** |
+
+- siMLPe lowers mean test error by 55% compared with zero velocity, and is ahead at every horizon.
+- Validation improved from 29.6 to 28.4 mm right after the learning-rate drop and was still at its
+  best at the last check, so a longer low-learning-rate phase may help further.
+- These numbers are not comparable to the paper's AMASS results (40.5 mm at 400 ms): that protocol
+  uses 18 joints, zeroed orientation, a mean skeleton and a different split.
+- Single seed; repeat with `--seed` to report a spread.
