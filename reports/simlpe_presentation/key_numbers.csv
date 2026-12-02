@@ -1,0 +1,151 @@
+section,metric,value,unit,note
+model,parameters,52284,count,"14 landmarks, 30 -> 15 frames, 48 blocks"
+model,parameters (paper AMASS config),133524,count,"18 joints, 50 -> 25 frames"
+training,iterations,115000,steps,"batch 256, Adam 3e-4 -> 1e-5 at 100k"
+training,compute time,70,minutes,"RTX 3070, ~33 ms/step (metrics.json seconds includes a sleep pause)"
+val,windows,92085,count,
+val,simlpe mean MPJPE,28.32,mm,
+val,simlpe MPJPE at 100 ms,8.35,mm,
+val,simlpe MPJPE at 200 ms,20.47,mm,
+val,simlpe MPJPE at 300 ms,32.72,mm,
+val,simlpe MPJPE at 400 ms,44.06,mm,
+val,simlpe MPJPE at 500 ms,54.49,mm,
+val,zero_velocity mean MPJPE,64.25,mm,
+val,zero_velocity MPJPE at 100 ms,29.54,mm,
+val,zero_velocity MPJPE at 200 ms,54.95,mm,
+val,zero_velocity MPJPE at 300 ms,75.42,mm,
+val,zero_velocity MPJPE at 400 ms,91.2,mm,
+val,zero_velocity MPJPE at 500 ms,102.83,mm,
+val,constant_velocity mean MPJPE,73.5,mm,
+val,constant_velocity MPJPE at 100 ms,15.76,mm,
+val,constant_velocity MPJPE at 200 ms,45.33,mm,
+val,constant_velocity MPJPE at 300 ms,81.64,mm,
+val,constant_velocity MPJPE at 400 ms,120.53,mm,
+val,constant_velocity MPJPE at 500 ms,159.78,mm,
+val,reduction vs zero velocity,55.91,%,
+test,windows,92449,count,
+test,simlpe mean MPJPE,32.82,mm,
+test,simlpe MPJPE at 100 ms,9.24,mm,
+test,simlpe MPJPE at 200 ms,23.33,mm,
+test,simlpe MPJPE at 300 ms,37.92,mm,
+test,simlpe MPJPE at 400 ms,51.47,mm,
+test,simlpe MPJPE at 500 ms,63.87,mm,
+test,zero_velocity mean MPJPE,72.83,mm,
+test,zero_velocity MPJPE at 100 ms,33.39,mm,
+test,zero_velocity MPJPE at 200 ms,62.18,mm,
+test,zero_velocity MPJPE at 300 ms,85.46,mm,
+test,zero_velocity MPJPE at 400 ms,103.46,mm,
+test,zero_velocity MPJPE at 500 ms,116.87,mm,
+test,constant_velocity mean MPJPE,83.51,mm,
+test,constant_velocity MPJPE at 100 ms,17.69,mm,
+test,constant_velocity MPJPE at 200 ms,51.39,mm,
+test,constant_velocity MPJPE at 300 ms,92.87,mm,
+test,constant_velocity MPJPE at 400 ms,137.21,mm,
+test,constant_velocity MPJPE at 500 ms,181.71,mm,
+test,reduction vs zero velocity,54.94,%,
+training,validation MPJPE,37.41,mm,step 5000
+training,validation MPJPE,33.64,mm,step 10000
+training,validation MPJPE,32.06,mm,step 15000
+training,validation MPJPE,31.16,mm,step 20000
+training,validation MPJPE,30.62,mm,step 25000
+training,validation MPJPE,30.48,mm,step 30000
+training,validation MPJPE,30.39,mm,step 35000
+training,validation MPJPE,30.09,mm,step 40000
+training,validation MPJPE,30.0,mm,step 45000
+training,validation MPJPE,29.76,mm,step 50000
+training,validation MPJPE,30.11,mm,step 55000
+training,validation MPJPE,29.71,mm,step 60000
+training,validation MPJPE,30.06,mm,step 65000
+training,validation MPJPE,29.98,mm,step 70000
+training,validation MPJPE,29.66,mm,step 75000
+training,validation MPJPE,29.67,mm,step 80000
+training,validation MPJPE,29.42,mm,step 85000
+training,validation MPJPE,29.69,mm,step 90000
+training,validation MPJPE,29.55,mm,step 95000
+training,validation MPJPE,29.64,mm,step 100000
+training,validation MPJPE,28.41,mm,step 105000
+training,validation MPJPE,28.35,mm,step 110000
+training,validation MPJPE,28.32,mm,step 115000
+training,validation MPJPE,64.25,mm,step 0 (untrained = zero velocity)
+test,share of windows where siMLPe beats zero velocity,94.06,%,
+test,share of windows where siMLPe beats constant velocity,94.71,%,
+test,simlpe per-window median,23.09,mm,
+test,simlpe per-window p90,74.11,mm,
+test,simlpe per-window p99,139.96,mm,
+test,zero_velocity per-window median,60.15,mm,
+test,zero_velocity per-window p90,152.51,mm,
+test,zero_velocity per-window p99,276.99,mm,
+test by landmark,shoulder_mid siMLPe mean,20.58,mm,
+test by landmark,left_hip siMLPe mean,4.83,mm,
+test by landmark,right_hip siMLPe mean,4.83,mm,
+test by landmark,left_knee siMLPe mean,28.24,mm,
+test by landmark,right_knee siMLPe mean,29.23,mm,
+test by landmark,left_ankle siMLPe mean,41.09,mm,
+test by landmark,right_ankle siMLPe mean,42.52,mm,
+test by landmark,left_shoulder siMLPe mean,25.47,mm,
+test by landmark,right_shoulder siMLPe mean,25.27,mm,
+test by landmark,left_elbow siMLPe mean,40.44,mm,
+test by landmark,right_elbow siMLPe mean,41.39,mm,
+test by landmark,left_wrist siMLPe mean,59.97,mm,
+test by landmark,right_wrist siMLPe mean,62.77,mm,
+test by landmark,shoulder_mid siMLPe at 500 ms,39.45,mm,
+test by landmark,left_hip siMLPe at 500 ms,9.25,mm,
+test by landmark,right_hip siMLPe at 500 ms,9.25,mm,
+test by landmark,left_knee siMLPe at 500 ms,50.7,mm,
+test by landmark,right_knee siMLPe at 500 ms,52.87,mm,
+test by landmark,left_ankle siMLPe at 500 ms,76.15,mm,
+test by landmark,right_ankle siMLPe at 500 ms,78.83,mm,
+test by landmark,left_shoulder siMLPe at 500 ms,50.45,mm,
+test by landmark,right_shoulder siMLPe at 500 ms,50.27,mm,
+test by landmark,left_elbow siMLPe at 500 ms,80.13,mm,
+test by landmark,right_elbow siMLPe at 500 ms,82.77,mm,
+test by landmark,left_wrist siMLPe at 500 ms,121.41,mm,
+test by landmark,right_wrist siMLPe at 500 ms,128.83,mm,
+test by collection,KIT siMLPe mean,18.5,mm,"3026 windows, 143 recordings; zero velocity 49.4"
+test by collection,Eyes_Japan_Dataset siMLPe mean,20.91,mm,"28330 windows, 161 recordings; zero velocity 43.4"
+test by collection,BioMotionLab_NTroje siMLPe mean,24.67,mm,"14442 windows, 256 recordings; zero velocity 87.7"
+test by collection,EKUT siMLPe mean,28.85,mm,"3490 windows, 212 recordings; zero velocity 61.8"
+test by collection,ACCAD siMLPe mean,29.8,mm,"2815 windows, 73 recordings; zero velocity 75.4"
+test by collection,BMLhandball siMLPe mean,29.99,mm,"3503 windows, 66 recordings; zero velocity 70.3"
+test by collection,BMLmovi siMLPe mean,30.35,mm,"3792 windows, 166 recordings; zero velocity 67.8"
+test by collection,HUMAN4D siMLPe mean,35.21,mm,"6370 windows, 38 recordings; zero velocity 65.0"
+test by collection,CMU siMLPe mean,37.75,mm,"12893 windows, 178 recordings; zero velocity 77.5"
+test by collection,SFU siMLPe mean,43.0,mm,"532 windows, 4 recordings; zero velocity 112.9"
+test by collection,DanceDB siMLPe mean,67.19,mm,"13256 windows, 18 recordings; zero velocity 127.0"
+test by turning,0-5 deg siMLPe mean,21.19,mm,47458 windows; zero velocity 43.4
+test by turning,5-10 deg siMLPe mean,32.86,mm,15235 windows; zero velocity 75.1
+test by turning,10-20 deg siMLPe mean,39.98,mm,12957 windows; zero velocity 92.4
+test by turning,20-30 deg siMLPe mean,47.8,mm,5895 windows; zero velocity 105.4
+test by turning,30-45 deg siMLPe mean,53.45,mm,4412 windows; zero velocity 118.4
+test by turning,45-60 deg siMLPe mean,61.85,mm,2387 windows; zero velocity 136.8
+test by turning,60-90 deg siMLPe mean,74.46,mm,2364 windows; zero velocity 175.3
+test by turning,90-180 deg siMLPe mean,96.67,mm,1741 windows; zero velocity 257.3
+test by limb speed,decile 1 (avg 0.02 m/s) siMLPe mean,6.22,mm,zero velocity 7.7
+test by limb speed,decile 2 (avg 0.06 m/s) siMLPe mean,13.18,mm,zero velocity 19.9
+test by limb speed,decile 3 (avg 0.11 m/s) siMLPe mean,19.23,mm,zero velocity 33.9
+test by limb speed,decile 4 (avg 0.18 m/s) siMLPe mean,23.93,mm,zero velocity 47.6
+test by limb speed,decile 5 (avg 0.24 m/s) siMLPe mean,27.44,mm,zero velocity 59.4
+test by limb speed,decile 6 (avg 0.31 m/s) siMLPe mean,31.29,mm,zero velocity 74.6
+test by limb speed,decile 7 (avg 0.39 m/s) siMLPe mean,36.14,mm,zero velocity 89.3
+test by limb speed,decile 8 (avg 0.49 m/s) siMLPe mean,42.78,mm,zero velocity 103.2
+test by limb speed,decile 9 (avg 0.63 m/s) siMLPe mean,50.95,mm,zero velocity 118.6
+test by limb speed,decile 10 (avg 1.02 m/s) siMLPe mean,76.99,mm,zero velocity 174.1
+paper comparison,"frame 2 (67 ms real; paper label ""80 ms"") paper",10.8,mm,"Guo et al. 2023 Table 3, AMASS-BMLrub"
+paper comparison,frame 2 ours full test,5.39,mm,
+paper comparison,frame 2 ours BMLrub test people,5.78,mm,
+paper comparison,"frame 4 (133 ms real; paper label ""160 ms"") paper",19.6,mm,"Guo et al. 2023 Table 3, AMASS-BMLrub"
+paper comparison,frame 4 ours full test,13.68,mm,
+paper comparison,frame 4 ours BMLrub test people,12.21,mm,
+paper comparison,"frame 8 (267 ms real; paper label ""320 ms"") paper",34.3,mm,"Guo et al. 2023 Table 3, AMASS-BMLrub"
+paper comparison,frame 8 ours full test,33.14,mm,
+paper comparison,frame 8 ours BMLrub test people,25.23,mm,
+paper comparison,"frame 10 (333 ms real; paper label ""400 ms"") paper",40.5,mm,"Guo et al. 2023 Table 3, AMASS-BMLrub"
+paper comparison,frame 10 ours full test,42.58,mm,
+paper comparison,frame 10 ours BMLrub test people,31.32,mm,
+paper comparison,"frame 14 (467 ms real; paper label ""560 ms"") paper",50.5,mm,"Guo et al. 2023 Table 3, AMASS-BMLrub"
+paper comparison,frame 14 ours full test,59.84,mm,
+paper comparison,frame 14 ours BMLrub test people,42.62,mm,
+hdm05 check,siMLPe mean,48.61,mm,20k steps; test subject tr
+hdm05 check,residual MLP mean,63.35,mm,"3,029,622 parameters"
+hdm05 check,zero velocity mean,101.92,mm,
+hdm05 check,constant velocity mean,117.96,mm,
