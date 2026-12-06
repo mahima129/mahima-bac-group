@@ -1,5 +1,20 @@
 # Browser-only deployment
 
+Production: https://jointcast-live-demo.vercel.app  
+Sensor prototype: https://jointcast-live-demo.vercel.app/prototype
+
+Deployed on the verified Hobby scope `mz4369-4566s-projects`, project
+`jointcast-live-demo`. The production deployment is static; there are no inference
+functions or paid GPU services. The website-only GitHub branch is `vercel-live-demo`
+in `mahima129/mahima-bac-group`. It has an independent history so pushing it does not
+upload the research repository's large historical files. The full local project stays
+on its existing `live-demo` branch.
+
+CLI and shared MCP authentication completed on 2026-12-06. The user-wide Vercel
+Codex plugin is installed. Reload the agent session to load its commands and MCP tools.
+Automatic Git deployments still require a GitHub login connection in Vercel account
+settings. Until that is connected, the live site remains available and CLI redeploys work.
+
 The `live_demo` directory is a standalone static Vercel project. It does not deploy
 the Python server, dataset hub, raw AMASS recordings, SMPL+H model parameters or training
 environment. Publication permission for the selected motion/mesh assets was confirmed
@@ -44,7 +59,7 @@ Alternatively, deploy from this directory:
 
 ```sh
 npx vercel login
-npx vercel deploy --prod
+npx vercel deploy --prod --scope mz4369-4566s-projects --project jointcast-live-demo
 ```
 
 Use the free Hobby account and the provided `vercel.app` domain. Hosting remains subject

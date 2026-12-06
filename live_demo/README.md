@@ -1,5 +1,8 @@
 # Live demo
 
+Live site: **https://jointcast-live-demo.vercel.app** ·
+[Sensor occlusion prototype](https://jointcast-live-demo.vercel.app/prototype)
+
 This folder contains the browser-only Vercel app, public-demo clip selection and exported assets. The full
 dataset, training pipeline, model checkpoints and local `harness/` stay unchanged.
 No source recording is edited or shortened on disk. See [DEPLOYMENT.md](DEPLOYMENT.md)
