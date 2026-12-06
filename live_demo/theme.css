@@ -1,4 +1,24 @@
 /* Loaded only by the curated live-demo preview. */
+.site-footer {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px 28px 24px;
+  border-top: 1px solid var(--line);
+  color: #000;
+  font-size: 14px;
+  line-height: 1.65;
+  text-align: left;
+}
+.site-footer p { margin: 0; }
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+@media (max-width: 650px) { .site-footer { padding: 16px 12px 24px; } }
+
 :root {
   --bg: #fff;
   --panel: #fff;
