@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Main demo | JOINTCAST</title>
+<title>Jointcast</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;600;700&amp;family=Sora:wght@500;600;700&amp;display=swap" rel="stylesheet">
 <style>
@@ -132,7 +132,7 @@ function applyPresentation(presentation) {
   if (!presentation) return;
   if (presentation.page_title) {
     document.querySelector('.page-heading h1').textContent = presentation.page_title;
-    document.title = `${presentation.page_title} | JOINTCAST`;
+    document.title = presentation.browser_title || `${presentation.page_title} | JOINTCAST`;
   }
   if (presentation.prototype_label) {
     document.querySelector('.prototype-link').firstChild.textContent = `${presentation.prototype_label} `;

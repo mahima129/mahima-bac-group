@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sensor occlusion prototype | JOINTCAST</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jointcast</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;600;700&amp;family=Sora:wght@500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 :root{--bg:#dedede;--panel:#f7f7f6;--text:#161719;--muted:#656970;--line:#c8cbcf;--grid:#cbd0d5;--stage:#e5eaf0;--actual:#20242c;--observed:#929ba7;--accent:#a61016;--blue:#426175;--header:#252535}
@@ -81,7 +81,7 @@ function applyPresentation(presentation){
   const title=presentation.prototype_label||'Sensor occlusion prototype';
   document.querySelector('.page-heading h1').textContent=title;
   document.querySelector('.prototype-link').textContent='← Main demo';
-  document.title=`${title} | JOINTCAST`;
+  document.title=presentation.browser_title||`${title} | JOINTCAST`;
   for(const url of [presentation.fonts,presentation.stylesheet].filter(Boolean)){
     if([...document.querySelectorAll('link[rel="stylesheet"]')].some(link=>link.href===new URL(url,location.href).href))continue;
     const link=document.createElement('link');link.rel='stylesheet';link.href=url;

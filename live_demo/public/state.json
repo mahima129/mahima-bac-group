@@ -364,6 +364,7 @@
       ]
     },
     "stylesheet": "/live-demo.css",
-    "fonts": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap"
+    "fonts": "https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap",
+    "browser_title": "Jointcast"
   }
 }

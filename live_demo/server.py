@@ -24,6 +24,7 @@ class LiveDemoHarness(Harness):
         state = super().state()
         state['motion_visibility_controls'] = True
         state['presentation'] = dict(
+            browser_title='Jointcast',
             page_title='Main demo',
             prototype_label='Sensor occlusion prototype',
             chart_ymax_mm=600,
@@ -63,7 +64,7 @@ def live_page(prototype=False):
     filename = 'prototype.html' if prototype else 'index.html'
     title = 'Sensor occlusion prototype' if prototype else 'Main demo'
     page = (REPO / 'harness' / filename).read_text()
-    page = re.sub(r'<title>.*?</title>', f'<title>{title} | JOINTCAST</title>', page, count=1)
+    page = re.sub(r'<title>.*?</title>', '<title>Jointcast</title>', page, count=1)
     page = re.sub(r'<h1>.*?</h1>', f'<h1>{title}</h1>', page, count=1)
     page = re.sub(r'<link href="https://fonts.googleapis.com/[^\"]+" rel="stylesheet">',
                   f'<link href="{escape(FONT_URL, quote=True)}" rel="stylesheet">', page, count=1)
