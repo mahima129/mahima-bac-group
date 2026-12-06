@@ -1,0 +1,24 @@
+import {build} from 'esbuild';
+import {cp, mkdir, readFile, rm, writeFile} from 'node:fs/promises';
+
+// This build needs no Python, training data, body-model parameters or repository parent.
+const manifest = JSON.parse(await readFile('public/manifest.json', 'utf8'));
+if (manifest.clips.length !== 8 || manifest.models?.length !== 3 || manifest.clips.some(c => !c.body?.available)) {
+  throw Error('Run python -m live_demo.prepare from the repository root before building.');
+}
+await rm('dist', {recursive: true, force: true});
+await mkdir('dist/assets/ort', {recursive: true});
+for (const directory of ['clips', 'models', 'meshes']) await cp(`public/${directory}`, `dist/assets/${directory}`, {recursive: true});
+await cp('public/manifest.json', 'dist/assets/manifest.json');
+const state = JSON.parse(await readFile('public/state.json', 'utf8'));
+state.presentation.walkthrough = JSON.parse(await readFile('walkthrough.json', 'utf8'));
+await writeFile('dist/assets/state.json', JSON.stringify(state));
+for (const name of ['index.html', 'prototype.html']) await cp(`pages/${name}`, `dist/${name}`);
+for (const [from, to] of [['theme.css', 'live-demo.css'], ['tour.js', 'live-demo-tour.js'], ['background.html', 'project-background.html'], ['web/browser-api.js', 'browser-api.js']]) await cp(from, `dist/${to}`);
+for (const name of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
+  await cp(`node_modules/onnxruntime-web/dist/${name}`, `dist/assets/ort/${name}`);
+}
+await build({entryPoints: ['web/worker.mjs'], outfile: 'dist/assets/inference-worker.js',
+  bundle: true, format: 'esm', platform: 'browser', target: ['safari17', 'chrome110', 'firefox115'], minify: true});
+await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\n');
+console.log('Built dist/: eight clips, three ONNX models, mesh animations, main demo and prototype.');

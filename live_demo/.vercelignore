@@ -1,0 +1,8 @@
+node_modules/
+dist/
+tests/
+__pycache__/
+public/*verification.json
+*.py
+README.md
+.DS_Store

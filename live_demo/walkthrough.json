@@ -1,0 +1,175 @@
+{
+  "slides_url": "https://docs.google.com/presentation/d/1hW4M-V9ndHeQUz0pZ5SJVeX-Y9iyzlT35EOAwpFFwjY/edit?usp=sharing",
+  "background_url": "/project-background",
+  "background_label": "Read the project background",
+  "copy_source": "Adapted from the supplied JointCast presentation (text export inspected), with control-specific instructions checked against the demo implementation.",
+  "main": [
+    {
+      "id": "welcome",
+      "title": "Try motion forecasting",
+      "body": "Watch a recording, compare predictions, and see where the model makes mistakes.",
+      "next": "Start"
+    },
+    {
+      "id": "play",
+      "title": "Press Play",
+      "body": "Black is actual motion; red is predicted motion. Press Play to compare them.",
+      "target": "#play"
+    },
+    {
+      "id": "recording",
+      "title": "Change the recording",
+      "body": "Choose another movement from the eight demo clips.",
+      "target": ".recording-field"
+    },
+    {
+      "id": "zero",
+      "title": "Toggle zero velocity",
+      "body": "This baseline repeats the last observed pose. Switch it on or off.",
+      "target": "#models button[data-model=\"zero_velocity\"]"
+    },
+    {
+      "id": "constant",
+      "title": "Toggle constant velocity",
+      "body": "This baseline continues the last measured movement. Switch it on or off.",
+      "target": "#models button[data-model=\"constant_velocity\"]"
+    },
+    {
+      "id": "horizon",
+      "title": "Change the prediction window",
+      "body": "Move the slider to look a different number of frames ahead. Fifteen frames is half a second.",
+      "target": ".horizon-control"
+    },
+    {
+      "id": "forecast-error",
+      "title": "Lower error is better",
+      "body": "MPJPE measures joint-position error in millimetres. Every clip uses the same 0–600 mm scale.",
+      "target": "#horizonChart"
+    },
+    {
+      "id": "recording-error",
+      "title": "Inspect another moment",
+      "body": "Click a different point on this chart to move playback. Peaks mark harder prediction windows.",
+      "target": "#timeline"
+    },
+    {
+      "id": "explore",
+      "title": "Choose what to explore",
+      "body": "Try missing joints in this player, or explore recovery after a sensor reconnects.",
+      "branch": true,
+      "next": "Sensor prototype",
+      "href": "/prototype",
+      "secondary": "Missing joints"
+    }
+  ],
+  "prototype": [
+    {
+      "id": "welcome",
+      "title": "Try sensor recovery",
+      "body": "Compare a live forecast during an outage with recovery after the sensor reconnects.",
+      "next": "Start"
+    },
+    {
+      "id": "recording",
+      "title": "Change the movement",
+      "body": "Choose another recording from the same eight clips.",
+      "target": ".prototype-recording"
+    },
+    {
+      "id": "readings",
+      "title": "The gap has two endpoints",
+      "body": "A is the last reading before the outage. B is the first reading after the sensor returns.",
+      "target": ".readings"
+    },
+    {
+      "id": "location",
+      "title": "Move Reading A",
+      "body": "Change where the outage begins by moving this slider.",
+      "target": "#readingAFrame"
+    },
+    {
+      "id": "settings",
+      "title": "Change the missing frames",
+      "body": "Move this slider to set a different gap length, from 1 to 14 frames.",
+      "target": "#gapLength"
+    },
+    {
+      "id": "simulate",
+      "title": "Press Simulate",
+      "body": "Apply your new gap settings to recompute the comparison.",
+      "target": "#simulate"
+    },
+    {
+      "id": "methods",
+      "title": "Switch recovery methods",
+      "body": "Live forecast uses past frames. Recovered motion also uses returning Reading B, so it is retrospective postprocessing.",
+      "target": ".mode-select"
+    },
+    {
+      "id": "play",
+      "title": "Play the recovery",
+      "body": "Press Play to inspect how the selected method fills the missing frames.",
+      "target": "#playRecovery"
+    },
+    {
+      "id": "errors",
+      "title": "Compare the gap errors",
+      "body": "Lower is better. Remember that postprocessed recovery has an extra observation: Reading B.",
+      "target": ".gap-results"
+    },
+    {
+      "id": "explore",
+      "title": "Keep experimenting",
+      "body": "Try another gap or return to the main demo to test individual missing joints.",
+      "next": "Main demo",
+      "href": "/",
+      "finish": true
+    }
+  ],
+  "missing": [
+    {
+      "id": "welcome",
+      "title": "A joint is now missing",
+      "body": "The hollow point marks the hidden joint during dropout. Compare how each model forecasts with that joint unavailable.",
+      "target": "#missingJoint"
+    },
+    {
+      "id": "joint",
+      "title": "Choose a different joint",
+      "body": "Change which joint disappears during the outage.",
+      "target": "#hiddenJoint"
+    },
+    {
+      "id": "duration",
+      "title": "Change the gap length",
+      "body": "Choose a different number of missing frames.",
+      "target": "#gap"
+    },
+    {
+      "id": "dropout",
+      "title": "Move the red range",
+      "body": "Drag the range to another moment, or use its arrow keys. This moves the outage.",
+      "target": "#dropoutLane"
+    },
+    {
+      "id": "model",
+      "title": "Compare a different model",
+      "body": "Compare original siMLPe, joint completion, and residual repair. Choose another model to see how it handles the same missing input.",
+      "target": "#predictor"
+    },
+    {
+      "id": "errors",
+      "title": "Check the effect on error",
+      "body": "Compare the curves with the same fixed scale. The original model holds missing joints; the modifications estimate them.",
+      "target": "#horizonChart"
+    },
+    {
+      "id": "explore",
+      "title": "Explore sensor recovery too",
+      "body": "The sensor prototype compares live prediction with postprocessing after a reading returns.",
+      "next": "Sensor prototype",
+      "href": "/prototype",
+      "finish": true
+    }
+  ]
+}

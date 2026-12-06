@@ -1,0 +1,71 @@
+{
+  "schema": "jointcast-live-selection-v1",
+  "fps": 30,
+  "split": "test",
+  "clips": [
+    {
+      "id": "treadmill-walk",
+      "label": "Walking",
+      "motion": "forward-walk",
+      "recording_id": "BioMotionLab_NTroje/rub043/0000_treadmill_norm",
+      "start_seconds": 0,
+      "duration_seconds": 15
+    },
+    {
+      "id": "balance",
+      "label": "Balance",
+      "motion": "balance",
+      "recording_id": "SFU/0007/0007_Balance001",
+      "start_seconds": 0,
+      "duration_seconds": 15
+    },
+    {
+      "id": "sitting",
+      "label": "Sitting",
+      "motion": "sitting",
+      "recording_id": "BioMotionLab_NTroje/rub029/0015_sitting1",
+      "start_seconds": 0,
+      "duration_seconds": null
+    },
+    {
+      "id": "bending",
+      "label": "Bending",
+      "motion": "bending",
+      "recording_id": "HUMAN4D/Subject4_Carine/RGB_Bending_S4_01",
+      "start_seconds": 0,
+      "duration_seconds": 15
+    },
+    {
+      "id": "lifting",
+      "label": "Lifting a light object",
+      "motion": "lifting",
+      "recording_id": "BioMotionLab_NTroje/rub073/0017_lifting_light1",
+      "start_seconds": 0,
+      "duration_seconds": null
+    },
+    {
+      "id": "sway",
+      "label": "Sway",
+      "motion": "sway",
+      "recording_id": "ACCAD/Female1General_c3d/A2 - Sway",
+      "start_seconds": 0,
+      "duration_seconds": null
+    },
+    {
+      "id": "backward-walk",
+      "label": "Backward walking",
+      "motion": "backward-walk",
+      "recording_id": "ACCAD/Female1Walking_c3d/B5 - walk backwards",
+      "start_seconds": 0,
+      "duration_seconds": null
+    },
+    {
+      "id": "dance",
+      "label": "Dance",
+      "motion": "dance",
+      "recording_id": "DanceDB/20131001_OliviaKyriakides/Olivia_Relaxed_C3D",
+      "start_seconds": 0,
+      "duration_seconds": 20
+    }
+  ]
+}

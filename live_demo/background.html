@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project background | JOINTCAST</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/live-demo.css">
+<style>main{max-width:760px;margin:0 auto;padding:40px 24px}h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.02em}h2{margin-top:32px}a{color:#a61016}main>a{display:inline-flex;align-items:center;min-height:44px}p{line-height:1.7}</style>
+</head><body><main>
+<a href="/">← Main demo</a>
+<h1>Project background</h1>
+<p><a href="https://docs.google.com/presentation/d/1hW4M-V9ndHeQUz0pZ5SJVeX-Y9iyzlT35EOAwpFFwjY/edit?usp=sharing" target="_blank" rel="noopener noreferrer">View the JointCast presentation ↗</a></p>
+<p>This summary follows the project’s existing slide notes and explains the forecasting, missing-joint and sensor-recovery demonstrations.</p>
+<h2>Predict the next half-second</h2>
+<p>The models take 30 historical frames of 14 hip-centred joints at 30 frames per second and predict 15 future frames. The original siMLPe learns displacements from the last observed pose.</p>
+<h2>Recover missing joints</h2>
+<p>The first modification uses learned missing-joint tokens and a shared backbone with completion and forecasting heads. The second predicts corrections to an internal reference before passing the repaired history through the frozen original forecaster. Both currently require visible hips for centring.</p>
+<h2>Read the errors</h2>
+<p>Forecasting error is mean joint-position error in millimetres, excluding the root. Historical reconstruction evaluates hidden joint samples. Velocity contributes to training, but is not part of these reported position errors. The eight selected clips illustrate behaviour; they are not the complete benchmark.</p>
+<h2>Explore what happens after a sensor returns</h2>
+<p>The sensor prototype compares a live forecast based on past observations with a postprocessed reconstruction that also uses the first returning reading. That additional observation is available only after the outage.</p>
+<h2>Research sources</h2>
+<p>Motion data: Mahmood et al., <a href="https://amass.is.tue.mpg.de/">AMASS: Archive of Motion Capture as Surface Shapes</a>, ICCV 2019. The eight selected clips retain their upstream dataset terms.</p>
+<p>Forecasting backbone: Guo et al., <a href="https://github.com/dulucas/siMLPe">Back to MLP: A Simple Baseline for Human Motion Prediction</a>, WACV 2023. Browser inference uses <a href="https://onnxruntime.ai/">ONNX Runtime</a>.</p>
+</main></body></html>
