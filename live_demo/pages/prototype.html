@@ -81,7 +81,7 @@ function applyPresentation(presentation){
   const title=presentation.prototype_label||'Sensor occlusion prototype';
   document.querySelector('.page-heading h1').textContent=title;
   document.querySelector('.prototype-link').textContent='← Main demo';
-  document.title=presentation.browser_title||`${title} | JOINTCAST`;
+  document.title='Jointcast';
   for(const url of [presentation.fonts,presentation.stylesheet].filter(Boolean)){
     if([...document.querySelectorAll('link[rel="stylesheet"]')].some(link=>link.href===new URL(url,location.href).href))continue;
     const link=document.createElement('link');link.rel='stylesheet';link.href=url;

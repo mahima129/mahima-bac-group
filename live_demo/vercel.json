@@ -9,6 +9,8 @@
   ],
   "headers": [
     {"source": "/assets/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=3600"}]},
+    {"source": "/assets/state.json", "headers": [{"key": "Cache-Control", "value": "no-store"}]},
+    {"source": "/assets/manifest.json", "headers": [{"key": "Cache-Control", "value": "no-store"}]},
     {"source": "/(.*)", "headers": [{"key": "X-Content-Type-Options", "value": "nosniff"}]}
   ]
 }

@@ -5,7 +5,7 @@ ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = '/assets/ort/';
 const sessions = new Map(), queues = new Map(), meshes = new Map();
 async function readAsset(path) {
-  const response = await fetch('/assets/' + path);
+  const response = await fetch('/assets/' + path, {cache: path.endsWith('.json') ? 'no-store' : 'no-cache'});
   if (!response.ok) throw Error(`Asset unavailable: ${path}`);
   return response.arrayBuffer();
 }

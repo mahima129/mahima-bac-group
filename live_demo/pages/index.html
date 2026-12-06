@@ -132,7 +132,7 @@ function applyPresentation(presentation) {
   if (!presentation) return;
   if (presentation.page_title) {
     document.querySelector('.page-heading h1').textContent = presentation.page_title;
-    document.title = presentation.browser_title || `${presentation.page_title} | JOINTCAST`;
+    document.title = 'Jointcast';
   }
   if (presentation.prototype_label) {
     document.querySelector('.prototype-link').firstChild.textContent = `${presentation.prototype_label} `;

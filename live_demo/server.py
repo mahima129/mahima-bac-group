@@ -65,6 +65,7 @@ def live_page(prototype=False):
     title = 'Sensor occlusion prototype' if prototype else 'Main demo'
     page = (REPO / 'harness' / filename).read_text()
     page = re.sub(r'<title>.*?</title>', '<title>Jointcast</title>', page, count=1)
+    page = re.sub(r'document\.title\s*=\s*[^;]+;', "document.title = 'Jointcast';", page)
     page = re.sub(r'<h1>.*?</h1>', f'<h1>{title}</h1>', page, count=1)
     page = re.sub(r'<link href="https://fonts.googleapis.com/[^\"]+" rel="stylesheet">',
                   f'<link href="{escape(FONT_URL, quote=True)}" rel="stylesheet">', page, count=1)
