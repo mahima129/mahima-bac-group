@@ -1,7 +1,7 @@
 {
-  "slides_url": "https://docs.google.com/presentation/d/1hW4M-V9ndHeQUz0pZ5SJVeX-Y9iyzlT35EOAwpFFwjY/edit?usp=sharing",
+  "overview_url": "/assets/documents/jointcast-project-overview.pdf",
   "background_url": "/project-background",
-  "background_label": "Read the project background",
+  "background_label": "Data & licenses",
   "copy_source": "Adapted from the supplied JointCast presentation (text export inspected), with control-specific instructions checked against the demo implementation.",
   "main": [
     {

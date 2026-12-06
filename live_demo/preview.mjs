@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {readFile, stat} from 'node:fs/promises';
 import {resolve, extname} from 'node:path';
 const root = resolve('dist'), port = Number(process.env.PORT || 8768);
-const mime = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.gz': 'application/octet-stream', '.txt': 'text/plain'};
+const mime = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.gz': 'application/octet-stream', '.pdf': 'application/pdf', '.txt': 'text/plain'};
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');

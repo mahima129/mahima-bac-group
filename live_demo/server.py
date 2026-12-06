@@ -82,6 +82,9 @@ def live_handler(harness):
                       '/live-demo-tour.js': ('tour.js', 'text/javascript; charset=utf-8'),
                       '/project-background': ('background.html', 'text/html; charset=utf-8')}
             path = self.path.split('?', 1)[0]
+            if path == '/assets/documents/jointcast-project-overview.pdf':
+                return self._send(200, (Path(__file__).parent / 'public/documents/jointcast-project-overview.pdf').read_bytes(),
+                                  'application/pdf')
             if path in ('/', '/index.html', '/prototype', '/prototype.html'):
                 return self._send(200, live_page(path in ('/prototype', '/prototype.html')),
                                   'text/html; charset=utf-8')

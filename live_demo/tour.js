@@ -52,10 +52,10 @@
     title = document.createElement('h2'); title.id = 'walkthroughTitle';
     source = document.createElement('a'); source.className = 'walkthrough-source';
     source.target = '_blank'; source.rel = 'noopener noreferrer';
-    const candidate = config.slides_url || config.background_url || '/project-background';
+    const candidate = config.overview_url || config.slides_url || config.background_url || '/project-background';
     const url = new URL(candidate, window.location.origin);
     source.href = ['http:', 'https:'].includes(url.protocol) ? url.href : '/project-background';
-    source.textContent = config.slides_url ? 'View the project slides ↗' : (config.background_label || 'Read the project background');
+    source.textContent = config.overview_url ? 'Project overview' : config.slides_url ? 'View the project slides ↗' : (config.background_label || 'Read the project background');
     body = document.createElement('p'); body.id = 'walkthroughBody';
     const footer = document.createElement('div'); footer.className = 'walkthrough-actions';
     back = button('Back', 'walkthrough-secondary', () => {

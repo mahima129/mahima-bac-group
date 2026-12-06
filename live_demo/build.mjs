@@ -9,7 +9,7 @@ if (manifest.clips.length !== 8 || manifest.models?.length !== 3 || manifest.cli
 }
 await rm('dist', {recursive: true, force: true});
 await mkdir('dist/assets/ort', {recursive: true});
-for (const directory of ['clips', 'models', 'meshes']) await cp(`public/${directory}`, `dist/assets/${directory}`, {recursive: true});
+for (const directory of ['clips', 'models', 'meshes', 'documents']) await cp(`public/${directory}`, `dist/assets/${directory}`, {recursive: true});
 await cp('public/manifest.json', 'dist/assets/manifest.json');
 const state = JSON.parse(await readFile('public/state.json', 'utf8'));
 state.presentation.walkthrough = JSON.parse(await readFile('walkthrough.json', 'utf8'));
