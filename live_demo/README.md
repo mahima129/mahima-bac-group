@@ -93,8 +93,8 @@ Run the walkthrough regression checks with `node tests/test_live_demo_tour.cjs`.
 from the supplied JointCast Google Slides deck, with control-specific instructions
 checked against the actual implementation. **Project overview** appears first in both
 welcome explanations and opens the supplied PDF in a new tab. The unchanged document is
-hosted at `/assets/documents/jointcast-project-overview.pdf`. The footer’s Data & licenses link opens the dedicated AMASS licensing page at
-`/project-background#data-licenses`.
+hosted at `/assets/documents/jointcast-project-overview.pdf`. The footer includes the AMASS attribution, permission notice and external dataset-license
+link directly. There is no separate project-background or licensing page.
 
 Both pages use white surfaces, black text, grayscale references and one red accent.
 Shadows are removed. On mobile, controls and slider interaction lanes are at least

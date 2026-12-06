@@ -4,8 +4,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    {"source": "/prototype", "destination": "/prototype.html"},
-    {"source": "/project-background", "destination": "/project-background.html"}
+    {"source": "/prototype", "destination": "/prototype.html"}
+  ],
+  "redirects": [
+    {"source": "/project-background", "destination": "/#data-licenses", "permanent": true},
+    {"source": "/project-background.html", "destination": "/#data-licenses", "permanent": true}
   ],
   "headers": [
     {"source": "/assets/(.*)", "headers": [{"key": "Cache-Control", "value": "public, max-age=3600"}]},

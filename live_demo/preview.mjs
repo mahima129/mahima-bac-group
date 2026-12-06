@@ -6,7 +6,10 @@ const mime = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/java
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    const aliases = {'/': '/index.html', '/prototype': '/prototype.html', '/project-background': '/project-background.html'};
+    if (['/project-background', '/project-background.html'].includes(url.pathname)) {
+      res.writeHead(302, {'Location': '/#data-licenses'}).end(); return;
+    }
+    const aliases = {'/': '/index.html', '/prototype': '/prototype.html'};
     const path = resolve(root, '.' + (aliases[url.pathname] || decodeURIComponent(url.pathname)));
     if (!path.startsWith(root + '/')) { res.writeHead(403).end(); return; }
     if (!(await stat(path)).isFile()) throw Error('Not a file');

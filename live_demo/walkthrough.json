@@ -1,7 +1,5 @@
 {
   "overview_url": "/assets/documents/jointcast-project-overview.pdf",
-  "background_url": "/project-background",
-  "background_label": "Data & licenses",
   "copy_source": "Adapted from the supplied JointCast presentation (text export inspected), with control-specific instructions checked against the demo implementation.",
   "main": [
     {

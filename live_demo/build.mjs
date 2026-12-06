@@ -20,7 +20,7 @@ for (const name of ['index.html', 'prototype.html']) {
     .replace(/document\.title\s*=\s*[^;]+;/g, "document.title = 'Jointcast';");
   await writeFile(`dist/${name}`, page.replace('</body>', footer + '\n</body>'));
 }
-for (const [from, to] of [['theme.css', 'live-demo.css'], ['tour.js', 'live-demo-tour.js'], ['background.html', 'project-background.html'], ['web/browser-api.js', 'browser-api.js']]) await cp(from, `dist/${to}`);
+for (const [from, to] of [['theme.css', 'live-demo.css'], ['tour.js', 'live-demo-tour.js'], ['web/browser-api.js', 'browser-api.js']]) await cp(from, `dist/${to}`);
 for (const name of ['ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm']) {
   await cp(`node_modules/onnxruntime-web/dist/${name}`, `dist/assets/ort/${name}`);
 }

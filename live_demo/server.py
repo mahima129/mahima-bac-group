@@ -79,15 +79,20 @@ def live_handler(harness):
     class Handler(make_handler(harness)):
         def do_GET(self):
             assets = {'/live-demo.css': ('theme.css', 'text/css; charset=utf-8'),
-                      '/live-demo-tour.js': ('tour.js', 'text/javascript; charset=utf-8'),
-                      '/project-background': ('background.html', 'text/html; charset=utf-8')}
+                      '/live-demo-tour.js': ('tour.js', 'text/javascript; charset=utf-8')}
             path = self.path.split('?', 1)[0]
+            if path in ('/project-background', '/project-background.html'):
+                self.send_response(302)
+                self.send_header('Location', '/#data-licenses')
+                self.end_headers()
+                return
             if path == '/assets/documents/jointcast-project-overview.pdf':
                 return self._send(200, (Path(__file__).parent / 'public/documents/jointcast-project-overview.pdf').read_bytes(),
                                   'application/pdf')
             if path in ('/', '/index.html', '/prototype', '/prototype.html'):
-                return self._send(200, live_page(path in ('/prototype', '/prototype.html')),
-                                  'text/html; charset=utf-8')
+                footer = Path(__file__).with_name('footer.html').read_text()
+                page = live_page(path in ('/prototype', '/prototype.html')).replace('</body>', footer + '\n</body>')
+                return self._send(200, page, 'text/html; charset=utf-8')
             if path in assets:
                 filename, content_type = assets[path]
                 return self._send(200, Path(__file__).with_name(filename).read_bytes(), content_type)
